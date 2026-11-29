@@ -1,13 +1,13 @@
 ﻿key,ko,en
 # 카드: card.<id>.name / card.<id>.desc — {이름}은 카드 효과의 같은 이름 필드 값으로 바뀐다,,
-card.sit.name,앉기,Sit
+card.sit.name,인사,Sit
 card.sit.desc,피해를 {damage} 줍니다.,Deal {damage} damage to an enemy.
 card.jump.name,점프,Jump
 card.jump.desc,피해를 {damage} 줍니다.,Deal {damage} damage to an enemy.
 card.retreat.name,후퇴,Retreat
 card.retreat.desc,피해를 {damage} 줍니다.,Deal {damage} damage to an enemy.
 card.dash.name,돌진,Dash
-card.dash.desc,피해를 {damage} 줍니다.,Deal {damage} damage to an enemy. Reuse up to {maxReuseCount} times after the initial use.
+card.dash.desc,피해를 {damage} 줍니다.,Deal {damage} damage.
 card.bomb.name,폭탄 설치,Plant Bomb
 card.bomb.desc,거리 {distance} 이내의 빈 타일 하나를 선택해 폭탄을 설치합니다.,Choose an empty tile within {distance} and plant a bomb.
 card.chainbomb.name,부비 트랩,Booby Trap
@@ -160,7 +160,7 @@ relic.jetpack.name,제트팩,Jetpack
 relic.jetpack.desc,순간이동이 hp를 소모하지 않습니다.,Teleporting costs no HP.
 # 유물 2차 (기계 심장·이온 음료·환경보호 포스터·두꺼운 패딩·칭찬 스티커·캐스트 퍼즐),,
 relic.mechanicalheart.name,기계 심장,Mechanical Heart
-relic.mechanicalheart.desc,최초로 치명적인 피해를 입었을 때 hp 1을 남기고 생존합니다. 마지막 전투에선 발동하지 않습니다.,"The first time you would die, survive with {leaveHp} HP."
+relic.mechanicalheart.desc,최초로 치명적인 피해를 입었을 때 hp 1을 남기고 생존합니다. 마지막 전투에선 발동하지 않습니다.,"The first time you would die, survive with {leaveHp} HP. Does not trigger in the final battle."
 relic.iondrink.name,이온 음료,Ion Drink
 relic.iondrink.desc,한 카드를 2번 이상 재사용할 때 효과를 한 번 더 발동합니다.,"When a card is reused {minReuses} or more times, trigger its effect once more."
 relic.ecoposter.name,환경보호 포스터,Eco Poster
