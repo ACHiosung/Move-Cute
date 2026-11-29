@@ -6,11 +6,11 @@
 
 | 메뉴 | 하는 일 |
 |---|---|
-| MoveCute > Debug > Testing Tools | 순서대로 뽑기, 덱 프리셋 사용, 모든 유물 넣기(꺼진 상태), 에너지·턴·내 HP·적 사기 무한, 새 런 시작 |
+| MoveCute > Debug > Testing Tools | 순서대로 뽑기, 덱 프리셋 사용, 모든 유물 넣기(꺼진 상태), 보드 크기(자동/3x3/4x4/5x5), 에너지·턴·내 HP·적 사기 무한, 새 런 시작, 전투 다시 시작 |
 | MoveCute > Debug > Deck Builder | 덱 프리셋 만들기·편집 (카드를 끌어 놓아 추가·순서 변경, 더블클릭 추가, ×N 묶음, −/+ 장수). 플레이 중엔 카드를 손패·뽑을 카드 맨 위에 바로 넣기 |
 
 - 체크 상태는 이 PC의 EditorPrefs(`MoveCute.Test.*`)에 저장된다. 씬은 건드리지 않는다. 빌드에서는 모두 꺼져 있다.
-- 무한 옵션은 플레이 중 바로 적용된다. 순서대로 뽑기는 다음 전투부터, 덱 프리셋·모든 유물 넣기는 새 런부터 적용된다.
+- 무한 옵션은 플레이 중 바로 적용된다. 순서대로 뽑기·보드 크기는 다음 전투부터([전투 다시 시작]으로 지금 런 그대로 바로 볼 수 있다), 덱 프리셋·모든 유물 넣기는 새 런부터 적용된다.
 - 덱 프리셋 에셋은 `Assets/Data/TestingTools/Decks`에 생긴다. 이름은 Project 창에서 바꾼다.
 
 ## 파일
@@ -30,6 +30,7 @@
 
 | 파일 | 함수 | 하는 일 |
 |---|---|---|
+| `Battle/BattleContext.cs` | 생성자 | 보드 크기 고정 |
 | `Battle/BattleContext.cs` | StartBattle | 순서대로 뽑기 (섞는 대신 뒤집기) |
 | `Battle/BattleContext.cs` | Teleport | 에너지 무한 |
 | `Battle/BattleContext.cs` | EndTurn | 턴 수 무한 |

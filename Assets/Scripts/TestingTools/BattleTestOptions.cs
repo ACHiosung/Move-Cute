@@ -7,7 +7,7 @@ namespace MoveCute
     /// <summary>
     /// [TestingTools] 전투 테스트 옵션. 에디터 창(메뉴 MoveCute > Debug > Testing Tools / Deck Builder)이 켜고 끈다.
     /// 값은 에디터 PC에 저장되고(EditorPrefs), 빌드에서는 모두 꺼져 있다.
-    /// 무한 옵션은 플레이 중 바꾸면 바로 적용된다. 순서대로 뽑기는 다음 전투부터, 덱 프리셋·모든 유물 넣기는 새 런부터 적용된다.
+    /// 무한 옵션은 플레이 중 바꾸면 바로 적용된다. 순서대로 뽑기·보드 크기는 다음 전투부터, 덱 프리셋·모든 유물 넣기는 새 런부터 적용된다.
     /// 지우는 방법은 같은 폴더의 README.md.
     /// </summary>
     public static class BattleTestOptions
@@ -23,6 +23,9 @@ namespace MoveCute
 
         /// <summary>UseDeckPreset일 때 쓸 덱 프리셋 (Deck Builder 창에서 고른다).</summary>
         public static DeckPreset DeckPreset;
+
+        /// <summary>보드 크기 고정 (3 = 3x3, 4 = 4x4, 5 = 5x5). 0이면 평소처럼 막에 따라 정한다 (RunState.BoardSize). 다음 전투부터.</summary>
+        public static int BoardSize;
 
         /// <summary>에너지가 줄지 않는다 (카드 비용·순간이동). 켜는 순간 최대 에너지로 채운다.</summary>
         public static bool InfiniteEnergy;

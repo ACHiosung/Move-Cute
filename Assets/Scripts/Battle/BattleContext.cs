@@ -73,6 +73,7 @@ namespace MoveCute
             Presenter = presenter ?? new NullBattlePresenter();
             Input = input ?? new AutoPlayerInput();
             Board = new Board(run.BoardSize, run.Rng);
+            if (BattleTestOptions.BoardSize > 0) Board = new Board(BattleTestOptions.BoardSize, run.Rng);   // [TestingTools] 보드 크기 고정
             Piles = new CardPiles(run.Rng);
             foreach (var e in enemies) Enemies.Add(e.CreateEnemy());
         }

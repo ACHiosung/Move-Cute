@@ -66,7 +66,7 @@ namespace MoveCute.EditorTools
             using (new EditorGUILayout.HorizontalScope())
             {
                 TestingToolsPrefs.DeckPresetToggle();
-                using (new EditorGUI.DisabledScope(TestingToolsPrefs.PlayingManager == null))
+                using (new EditorGUI.DisabledScope(!TestingToolsPrefs.CanRestart))
                     if (GUILayout.Button("새 런 시작", GUILayout.Width(80))) TestingToolsPrefs.StartNewRun();
             }
             EditorGUILayout.Space();

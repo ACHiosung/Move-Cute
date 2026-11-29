@@ -19,7 +19,7 @@ namespace MoveCute.EditorTools
 
         void OnGUI()
         {
-            EditorGUILayout.LabelField("덱 · 유물 (새 런·다음 전투부터)", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("덱 · 유물 · 보드 (새 런·다음 전투부터)", EditorStyles.boldLabel);
             TestingToolsPrefs.Toggle(ref BattleTestOptions.OrderedDraw, TestingToolsPrefs.OrderedDraw,
                 "시작 덱 순서대로 뽑기", "섞지 않고 시작 덱에 넣은 순서대로 뽑는다 (첫 턴 6장도). 다음 전투부터 적용");
             using (new EditorGUILayout.HorizontalScope())
@@ -29,6 +29,7 @@ namespace MoveCute.EditorTools
             }
             TestingToolsPrefs.Toggle(ref BattleTestOptions.AllRelicsOff, TestingToolsPrefs.AllRelicsOff,
                 "모든 유물 넣기 (꺼진 상태)", "BattleManager.relics 대신 Assets/Data/Relics의 모든 유물(_Test 제외)을 꺼진 채로 넣는다. 새 런부터 적용. 전투 화면의 유물 아이콘을 클릭해 켜고 끈다");
+            TestingToolsPrefs.BoardSizePopup();
 
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("무한 (플레이 중 바로 적용)", EditorStyles.boldLabel);
@@ -49,11 +50,17 @@ namespace MoveCute.EditorTools
             EditorGUILayout.Space();
             using (new EditorGUILayout.HorizontalScope())
             {
-                using (new EditorGUI.DisabledScope(manager == null))
-                    if (GUILayout.Button("새 런 시작")) TestingToolsPrefs.StartNewRun();
+                using (new EditorGUI.DisabledScope(!TestingToolsPrefs.CanRestart))
+                {
+                    if (GUILayout.Button(new GUIContent("새 런 시작", "덱·유물·HP를 처음부터 (덱 프리셋·모든 유물 넣기 적용)")))
+                        TestingToolsPrefs.StartNewRun();
+                    if (GUILayout.Button(new GUIContent("전투 다시 시작", "지금 런(덱·유물·HP)은 그대로 두고 전투만 새로 (보드 크기·순서대로 뽑기 적용)")))
+                        TestingToolsPrefs.RestartBattle();
+                }
                 if (GUILayout.Button("유물 켜기·끄기 창")) GetWindow<RelicToggleWindow>("Relic Toggle");
             }
-            if (manager == null) EditorGUILayout.HelpBox("새 런 시작은 플레이 중에만 쓸 수 있습니다.", MessageType.None);
+            if (manager == null) EditorGUILayout.HelpBox("새 런 시작·전투 다시 시작은 플레이 중에만 쓸 수 있습니다.", MessageType.None);
+            else if (!TestingToolsPrefs.CanRestart) EditorGUILayout.HelpBox("전투 처리 중에는 다시 시작할 수 없습니다 (대상 선택 중이면 취소하세요).", MessageType.None);
         }
     }
 
@@ -68,6 +75,7 @@ namespace MoveCute.EditorTools
         public const string AllRelicsOff = "MoveCute.Test.AllRelicsOff";
         public const string UseDeckPreset = "MoveCute.Test.UseDeckPreset";
         public const string DeckPresetGuid = "MoveCute.Test.DeckPresetGuid";
+        public const string BoardSize = "MoveCute.Test.BoardSize";
         public const string InfiniteEnergy = "MoveCute.Test.InfiniteEnergy";
         public const string InfiniteTurns = "MoveCute.Test.InfiniteTurns";
         public const string InfinitePlayerHp = "MoveCute.Test.InfinitePlayerHp";
@@ -81,6 +89,7 @@ namespace MoveCute.EditorTools
             string guid = EditorPrefs.GetString(DeckPresetGuid);
             BattleTestOptions.DeckPreset = string.IsNullOrEmpty(guid) ? null
                 : AssetDatabase.LoadAssetAtPath<DeckPreset>(AssetDatabase.GUIDToAssetPath(guid));
+            BattleTestOptions.BoardSize = EditorPrefs.GetInt(BoardSize);
             BattleTestOptions.InfiniteEnergy = EditorPrefs.GetBool(InfiniteEnergy);
             BattleTestOptions.InfiniteTurns = EditorPrefs.GetBool(InfiniteTurns);
             BattleTestOptions.InfinitePlayerHp = EditorPrefs.GetBool(InfinitePlayerHp);
@@ -91,12 +100,50 @@ namespace MoveCute.EditorTools
         /// <summary>플레이 중이면 BattleManager, 아니면 null.</summary>
         public static BattleManager PlayingManager => EditorApplication.isPlaying ? BattleManager.Instance : null;
 
+        /// <summary>
+        /// 새 런·전투 다시 시작을 해도 되는지. 전투가 처리 중(카드 분배·연출·대상 선택)이면 이전 전투의 처리가
+        /// 새 화면에 섞여 에러가 나므로, 조작할 수 있을 때나 전투가 끝났을 때만 허용한다.
+        /// </summary>
+        public static bool CanRestart
+        {
+            get
+            {
+                var manager = PlayingManager;
+                return manager != null && (manager.Ctx == null || manager.Ctx.IsOver || manager.CanInput);
+            }
+        }
+
         public static void StartNewRun()
         {
             var manager = PlayingManager;
-            if (manager == null) return;
+            if (manager == null || !CanRestart) return;
             manager.NewRun();
             manager.StartBattle().Forget();
+        }
+
+        /// <summary>지금 런은 그대로 두고 전투만 새로 시작한다 (보드 크기를 바꾼 뒤 바로 보기).</summary>
+        public static void RestartBattle()
+        {
+            var manager = PlayingManager;
+            if (manager == null || !CanRestart) return;
+            manager.StartBattle().Forget();
+        }
+
+        static readonly int[] BoardSizes = { 0, 3, 4, 5 };
+        static readonly GUIContent[] BoardSizeLabels =
+        {
+            new("자동 (막 기준)"), new("3 x 3"), new("4 x 4"), new("5 x 5"),
+        };
+
+        /// <summary>보드 크기 고르기. 다음 전투부터 적용 ([전투 다시 시작]으로 바로 볼 수 있다).</summary>
+        public static void BoardSizePopup()
+        {
+            int index = System.Array.IndexOf(BoardSizes, BattleTestOptions.BoardSize);
+            if (index < 0) index = 0;
+            int next = EditorGUILayout.Popup(new GUIContent("보드 크기", "다음 전투부터 적용. [전투 다시 시작]으로 바로 볼 수 있다"), index, BoardSizeLabels);
+            if (next == index) return;
+            BattleTestOptions.BoardSize = BoardSizes[next];
+            EditorPrefs.SetInt(BoardSize, BoardSizes[next]);
         }
 
         public static void Toggle(ref bool value, string prefKey, string label, string tooltip)
