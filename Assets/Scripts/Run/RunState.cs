@@ -16,6 +16,7 @@ namespace MoveCute
         public int MaxEnergy = 4;
         public int Gold;
         public int Act = 1;   // 1막 3x3, 2막 4x4, 3막 5x5
+        public int BattleNumber;   // 전투 시작마다 증가하며, 새 런에서는 0부터 시작한다
 
         public readonly List<CardInstance> Deck = new();
         public readonly List<Relic> Relics = new();

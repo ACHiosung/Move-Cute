@@ -73,6 +73,7 @@ namespace MoveCute
                 text.Append(values[i]);
             }
             hesitationCount.text = hesitation.ToString();
+            hesitationCount.transform.parent.gameObject.SetActive(hesitation > 0);
             statuses.text = text.ToString();
         }
 
@@ -85,6 +86,7 @@ namespace MoveCute
             root.pivot = new Vector2(0, 0.5f);
             root.anchoredPosition = new Vector2(12f, bar.anchoredPosition.y);
             root.sizeDelta = new Vector2(112f, 34f);
+            root.gameObject.SetActive(false);
 
             var icon = new GameObject("Icon", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
             icon.rectTransform.SetParent(root, false);

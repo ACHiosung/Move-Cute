@@ -37,7 +37,7 @@ namespace MoveCute
         Transform detailPanelRoot, playerPanelRoot;
         GameObject mouseIcon;
         Button deckButton, drawButton, discardButton, trashButton, closeBrowserButton;
-        Text trashText;
+        Text trashText, currentBattleText;
         GameObject backgroundObject;
         bool lastEmptyEnergy;
         Transform[] backdropRoots;
@@ -45,7 +45,28 @@ namespace MoveCute
 
         void InitializeViews()
         {
-            enemies.anchoredPosition += Vector2.left * 32f;
+            // These panels share a left anchor. Use the painted background edge rather
+            // than the canvas width, which can extend beyond it on wider windows.
+            var boardFrame = (RectTransform)board.transform.parent;
+            var background = (RectTransform)transform.Find("Background");
+            currentBattleText = Instantiate(turnsText, background);
+            currentBattleText.name = "CurrentBattle";
+            var currentBattleRect = currentBattleText.rectTransform;
+            currentBattleRect.anchorMin = currentBattleRect.anchorMax = currentBattleRect.pivot = Vector2.one;
+            currentBattleRect.anchoredPosition = new Vector2(-30f, -28f);
+            currentBattleRect.sizeDelta = new Vector2(180f, 50f);
+            currentBattleText.alignment = TextAnchor.MiddleRight;
+            currentBattleText.fontSize = 32;
+            currentBattleText.fontStyle = FontStyle.Bold;
+            currentBattleText.resizeTextForBestFit = false;
+            currentBattleText.raycastTarget = false;
+            currentBattleText.text = "";
+            float boardRight = boardFrame.anchoredPosition.x + boardFrame.rect.xMax;
+            float backgroundRight = background.anchoredPosition.x + background.rect.xMax;
+            enemies.anchorMin = new Vector2(0, enemies.anchorMin.y);
+            enemies.anchorMax = new Vector2(0, enemies.anchorMax.y);
+            enemies.pivot = new Vector2(0.5f, enemies.pivot.y);
+            enemies.anchoredPosition = new Vector2((boardRight + backgroundRight) * 0.5f, enemies.anchoredPosition.y);
             // One-time lookups for the root-level layout; card/target parts are serialized in each view.
             detailPanelRoot = detailName.transform.parent;
             playerPanelRoot = goldBalance.transform.parent;

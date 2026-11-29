@@ -16,6 +16,7 @@ namespace MoveCute
         const float FreeFrameThickness = 3f;
         const int DirectionColumns = 4;
         const float DirectionSize = 28f, DirectionGap = 2f, DirectionInset = 4f;
+        const float ReferenceCardWidth = 130f, ReferenceCardHeight = ReferenceCardWidth * 4f / 3f;
         static readonly Color FreeFrameColor = new Color32(255, 212, 71, 255);
         readonly List<Image> icons = new();
         readonly List<Image> keywordIcons = new();
@@ -125,10 +126,15 @@ namespace MoveCute
                     image.gameObject.SetActive(i < moves.Count);
                     if (i >= moves.Count) continue;
                     image.sprite = directions[(int)moves[i]];
-                    image.rectTransform.sizeDelta = Vector2.one * DirectionSize;
-                    image.rectTransform.anchoredPosition = new Vector2(
-                        DirectionInset + i % DirectionColumns * (DirectionSize + DirectionGap),
-                        -DirectionInset - i / DirectionColumns * (DirectionSize + DirectionGap));
+                    float left = DirectionInset + i % DirectionColumns * (DirectionSize + DirectionGap);
+                    float top = DirectionInset + i / DirectionColumns * (DirectionSize + DirectionGap);
+                    // Relative anchors also follow grid sizing applied after Render, and pooled-card resizing.
+                    var rect = image.rectTransform;
+                    rect.anchorMin = new Vector2(left / ReferenceCardWidth,
+                        1f - (top + DirectionSize) / ReferenceCardHeight);
+                    rect.anchorMax = new Vector2((left + DirectionSize) / ReferenceCardWidth,
+                        1f - top / ReferenceCardHeight);
+                    rect.offsetMin = rect.offsetMax = Vector2.zero;
                 }
             }
             // 이동 배열이 같아도 유물·잠금 상태는 달라질 수 있다. 풀에서 재사용할 때 색도 복구한다.
