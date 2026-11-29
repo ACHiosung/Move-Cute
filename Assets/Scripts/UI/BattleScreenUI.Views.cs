@@ -357,12 +357,13 @@ namespace MoveCute
 
         void RefreshTargets()
         {
+            RefreshBoardTarget();
             foreach (var entry in tiles)
             {
                 var tile = ctx.Board.Get(entry.Key);
-                boardViews[entry.Value].SetTarget(pickable != null &&
+                boardViews[entry.Value].SetTarget(!PickingWholeBoard && (pickable != null &&
                     (pickable.Contains(entry.Key) || tile.Occupant != null && pickable.Contains(tile.Occupant)) ||
-                    teleportMode && ctx.Board.IsPassable(entry.Key) && entry.Key != ctx.Player.Pos);
+                    teleportMode && ctx.Board.IsPassable(entry.Key) && entry.Key != ctx.Player.Pos));
             }
             foreach (var entry in cards) CachedCard(entry.Value).SetTarget(selectedCard == entry.Key || pickable != null && pickable.Contains(entry.Key));
             foreach (var entry in enemyViews) unitViews[entry.Value].SetTarget(pickable != null && pickable.Contains(entry.Key));

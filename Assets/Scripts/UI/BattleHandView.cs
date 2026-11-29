@@ -7,7 +7,7 @@ namespace MoveCute
     /// <summary>Stable hand order with raised cards for selection and hover.</summary>
     public sealed class BattleHandView : MonoBehaviour
     {
-        const float Lift = 26f;
+        public const float SelectionLift = 26f;
         readonly List<RectTransform> items = new();
         RectTransform root, selected, hovered;
         bool dirty;
@@ -55,7 +55,7 @@ namespace MoveCute
                 var item = items[i];
                 item.anchorMin = item.anchorMax = item.pivot = new Vector2(0, 1);
                 item.sizeDelta = new Vector2(width, height);
-                float lift = item == selected || item == hovered ? Lift : 0;
+                float lift = item == selected || item == hovered ? SelectionLift : 0;
                 item.anchoredPosition = new Vector2(start + i * step, lift);
                 SetHitArea(item, lift);
             }

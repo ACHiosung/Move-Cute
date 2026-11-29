@@ -53,6 +53,7 @@ namespace MoveCute
         {
             if (initialized) return;
             if (!button || !artwork || !directionRoot || !targetFrame) CaptureReferences();
+            BattleTargetFrame.Apply((RectTransform)targetFrame.transform);
             foreach (Transform child in directionRoot) icons.Add(child.GetComponent<Image>());
             var pointer = GetComponent<BattleScreenPointer>();
             if (!pointer) pointer = gameObject.AddComponent<BattleScreenPointer>();

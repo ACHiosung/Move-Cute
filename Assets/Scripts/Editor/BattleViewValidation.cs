@@ -10,6 +10,114 @@ namespace MoveCute.UIEditor
     /// <summary>Editor-only behavioral checks without adding an assembly/package dependency to the game.</summary>
     public static class BattleViewValidation
     {
+        [MenuItem("MoveCute/UI/Validate Board Target Area")]
+        public static void ValidateBoardTargetArea()
+        {
+            if (EditorApplication.isPlaying) throw new InvalidOperationException("Stop Play first.");
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(BattleScreenSceneBuilder.PrefabPath);
+            var instance = Object.Instantiate(source);
+            var enemy = ScriptableObject.CreateInstance<GravekeeperData>();
+            try
+            {
+                instance.GetComponent<Canvas>().enabled = false;
+                instance.GetComponent<CanvasScaler>().enabled = false;
+                var root = (RectTransform)instance.transform;
+                root.localScale = Vector3.one;
+                root.sizeDelta = new Vector2(1920, 1080);
+                var ui = instance.GetComponent<BattleScreenUI>();
+                const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                object Call(string method, params object[] args) => typeof(BattleScreenUI).GetMethod(method, flags).Invoke(ui, args);
+                void Set(string field, object value) => typeof(BattleScreenUI).GetField(field, flags).SetValue(ui, value);
+                T Field<T>(string field) => (T)typeof(BattleScreenUI).GetField(field, flags).GetValue(ui);
+                Call("InitializeViews");
+                enemy.startMorale = 26; enemy.prayMorale = 0; enemy.curseTiles = 0;
+                var ctx = new BattleContext(new RunState(123), new BattleConfig(), new[] { enemy });
+                ctx.StartBattle().GetAwaiter().GetResult();
+                Set("ctx", ctx);
+                var tile = Object.Instantiate(ui.tilePrefab, ui.board.transform);
+                tile.gameObject.SetActive(true);
+                Field<System.Collections.Generic.Dictionary<Vector2Int, Button>>("tiles").Add(ctx.Player.Pos, tile);
+                Field<System.Collections.Generic.Dictionary<Button, BattleTileView>>("boardViews").Add(tile, tile.GetComponent<BattleTileView>());
+
+                foreach (string id in new[] { "counter", "chainbomb", "detonate" })
+                {
+                    string asset = id == "counter" ? "Basic/Card_Counter" : id == "chainbomb" ? "Bomb/Card_ChainBomb" : "Bomb/Card_Detonate";
+                    var card = AssetDatabase.LoadAssetAtPath<CardData>("Assets/Data/Cards/" + asset + ".asset").CreateCard();
+                    var cardButton = Object.Instantiate(ui.cardPrefab, ui.hand);
+                    cardButton.gameObject.SetActive(true);
+                    cardButton.GetComponent<BattleCardView>().Bind(card, null, null, null);
+                    Field<System.Collections.Generic.Dictionary<CardInstance, Button>>("cards").Add(card, cardButton);
+                    ui.handView.Add((RectTransform)cardButton.transform);
+                    Set("selectedCard", card);
+                    var pending = ui.PickTile(new[] { ctx.Player.Pos }, "test");
+                    var area = Field<RectTransform>("boardTargetArea");
+                    Check(area && area.gameObject.activeSelf, "All SelfTile cards, including chainbomb/detonate, must show the large confirmation area.");
+                    Check(!tile.transform.Find("TargetFrame").gameObject.activeSelf,
+                        "Wide targeting must replace the self-tile frame.");
+                    var boardFrame = (RectTransform)ui.board.transform.parent;
+                    var left = area.InverseTransformPoint(boardFrame.TransformPoint(boardFrame.rect.min));
+                    var right = area.InverseTransformPoint(boardFrame.TransformPoint(boardFrame.rect.max));
+                    Check(area.rect.Contains(left) && area.rect.Contains(right), "Confirmation area must surround the complete board.");
+                    var enemyPoint = area.InverseTransformPoint(ui.enemies.TransformPoint(new Vector3(ui.enemies.rect.xMax, 0)));
+                    Check(enemyPoint.x <= area.rect.xMax, "Confirmation area must extend across the enemy region.");
+                    Check(area.GetSiblingIndex() < ui.modal.GetSiblingIndex(), "Card browsers must remain above the confirmation area.");
+                    var bottomEdge = (RectTransform)area.Find("Bottom");
+                    float borderY = root.InverseTransformPoint(bottomEdge.TransformPoint(bottomEdge.rect.center)).y;
+                    float boardBottomY = root.InverseTransformPoint(boardFrame.TransformPoint(boardFrame.rect.min)).y;
+                    var cardRect = (RectTransform)cardButton.transform;
+                    float cardTopY = root.InverseTransformPoint(cardRect.TransformPoint(cardRect.rect.max)).y;
+                    Check(Mathf.Abs(borderY - (boardBottomY + cardTopY) * 0.5f) < 0.01f,
+                        "The bottom stroke must be centered between the board and the raised card's top edge.");
+                    float padding = boardBottomY - borderY;
+                    var leftEdge = (RectTransform)area.Find("Left");
+                    var topEdge = (RectTransform)area.Find("Top");
+                    var rightEdge = (RectTransform)area.Find("Right");
+                    float boardLeftX = root.InverseTransformPoint(boardFrame.TransformPoint(boardFrame.rect.min)).x;
+                    float boardTopY = root.InverseTransformPoint(boardFrame.TransformPoint(boardFrame.rect.max)).y;
+                    float enemyRightX = root.InverseTransformPoint(ui.enemies.TransformPoint(new Vector3(ui.enemies.rect.xMax, 0))).x;
+                    Check(Mathf.Abs(boardLeftX - root.InverseTransformPoint(leftEdge.TransformPoint(leftEdge.rect.center)).x - padding) < 0.01f &&
+                        Mathf.Abs(root.InverseTransformPoint(topEdge.TransformPoint(topEdge.rect.center)).y - boardTopY - padding) < 0.01f &&
+                        Mathf.Abs(root.InverseTransformPoint(rightEdge.TransformPoint(rightEdge.rect.center)).x - enemyRightX - padding) < 0.01f,
+                        "All four sides must use the same clearance.");
+                    Check(root.InverseTransformPoint(area.TransformPoint(area.rect.min)).y > cardTopY,
+                        "The confirmation area must not overlap a raised card.");
+                    foreach (var frame in new[] { area, (RectTransform)tile.transform.Find("TargetFrame"),
+                        (RectTransform)cardButton.transform.Find("TargetFrame") })
+                    {
+                        Check(Mathf.Abs(((RectTransform)frame.Find("Top")).rect.height - BattleTargetFrame.Thickness) < 0.01f &&
+                            Mathf.Abs(((RectTransform)frame.Find("Left")).rect.width - BattleTargetFrame.Thickness) < 0.01f,
+                            "Board, tile and card target frames must share the original board-tile thickness.");
+                    }
+                    var pointer = new PointerEventData(null) { button = PointerEventData.InputButton.Left };
+                    area.GetComponent<BattleScreenPointer>().OnPointerClick(pointer);
+                    Check(pending.GetAwaiter().GetResult() == ctx.Player.Pos, "Confirmation must preserve SelfTile's original effect target.");
+                    Check(!area.gameObject.activeSelf, "Confirmation must hide the large frame before effects begin.");
+                }
+
+                Set("selectedCard", AssetDatabase.LoadAssetAtPath<CardData>("Assets/Data/Cards/Basic/Card_Counter.asset").CreateCard());
+                typeof(BattleContext).GetProperty("Phase").SetValue(ctx, BattlePhase.Resolving);
+                var effectPick = ui.PickTile(new[] { ctx.Player.Pos }, "effect selection");
+                Check(!Field<RectTransform>("boardTargetArea").gameObject.activeSelf &&
+                    tile.transform.Find("TargetFrame").gameObject.activeSelf,
+                    "A tile choice during effect resolution must keep individual targeting.");
+                Call("OnTileClick", ctx.Player.Pos);
+                Check(effectPick.GetAwaiter().GetResult() == ctx.Player.Pos, "Effect selections must still resolve normally.");
+
+                typeof(BattleContext).GetProperty("Phase").SetValue(ctx, BattlePhase.PlayerAction);
+                var cancelled = ui.PickTile(new[] { ctx.Player.Pos }, "cancel");
+                Call("Resolve", new object[] { null });
+                Check(cancelled.GetAwaiter().GetResult() == null && !Field<RectTransform>("boardTargetArea").gameObject.activeSelf,
+                    "Cancelling must clear the large confirmation frame.");
+                var enemyButton = Object.Instantiate(ui.enemyPrefab, ui.enemies);
+                enemyButton.GetComponent<BattleEnemyView>().SetTarget(true);
+                var enemyFrame = (RectTransform)enemyButton.transform.Find("Art/TargetFrame");
+                Check(Mathf.Abs(((RectTransform)enemyFrame.Find("Top")).rect.height - BattleTargetFrame.Thickness) < 0.01f,
+                    "Enemy targeting must use the same outline thickness as board, card and tile targeting.");
+                Debug.Log("Board target validation passed: all SelfTile cards, midpoint clearance, no raised-card overlap, uniform original thickness, effect selection and cancel.");
+            }
+            finally { Object.DestroyImmediate(instance); Object.DestroyImmediate(enemy); }
+        }
+
         [MenuItem("MoveCute/UI/Validate Description Keywords")]
         public static void ValidateDescriptionKeywords()
         {

@@ -12,6 +12,7 @@ namespace MoveCute
         [SerializeField] RectTransform bar, fill;
         [SerializeField] GameObject targetFrame;
         Text hesitationCount;
+        bool targetFrameStyled;
         readonly List<string> statusIds = new();
         readonly List<int> statusStacks = new();
         int hp = int.MinValue, bonus, maxHp;
@@ -123,6 +124,11 @@ namespace MoveCute
 
         public void SetTarget(bool value)
         {
+            if (!targetFrameStyled)
+            {
+                BattleTargetFrame.Apply((RectTransform)targetFrame.transform);
+                targetFrameStyled = true;
+            }
             if (targetFrame.activeSelf != value) targetFrame.SetActive(value);
         }
 

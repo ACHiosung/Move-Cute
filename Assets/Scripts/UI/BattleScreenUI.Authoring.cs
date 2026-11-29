@@ -259,10 +259,7 @@ namespace MoveCute
         {
             var root = NewRect("TargetFrame", button.transform, 0, 0, 1, 1);
             Stretch(root, 0, 0, 1, 1);
-            RelativeBox("Top", root, 0, 0.975f, 1, 0.025f, Accent);
-            RelativeBox("Bottom", root, 0, 0, 1, 0.025f, Accent);
-            RelativeBox("Left", root, 0, 0, 0.025f, 1, Accent);
-            RelativeBox("Right", root, 0.975f, 0, 0.025f, 1, Accent);
+            BattleTargetFrame.Apply(root);
             root.gameObject.SetActive(false);
         }
         public void BuildRewardLayout()
