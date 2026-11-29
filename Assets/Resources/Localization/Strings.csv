@@ -1,28 +1,28 @@
 ﻿key,ko,en
 # 카드: card.<id>.name / card.<id>.desc — {이름}은 카드 효과의 같은 이름 필드 값으로 바뀐다,,
 card.sit.name,앉기,Sit
-card.sit.desc,적에게 피해를 {damage} 줍니다.,Deal {damage} damage to an enemy.
+card.sit.desc,피해를 {damage} 줍니다.,Deal {damage} damage to an enemy.
 card.jump.name,점프,Jump
-card.jump.desc,적에게 피해를 {damage} 줍니다.,Deal {damage} damage to an enemy.
+card.jump.desc,피해를 {damage} 줍니다.,Deal {damage} damage to an enemy.
 card.retreat.name,후퇴,Retreat
-card.retreat.desc,적에게 피해를 {damage} 줍니다.,Deal {damage} damage to an enemy.
+card.retreat.desc,피해를 {damage} 줍니다.,Deal {damage} damage to an enemy.
 card.dash.name,돌진,Dash
-card.dash.desc,적에게 피해를 {damage} 줍니다. 최초 사용 후 최대 {maxReuseCount}번 재사용합니다.,Deal {damage} damage to an enemy. Reuse up to {maxReuseCount} times after the initial use.
+card.dash.desc,피해를 {damage} 줍니다.,Deal {damage} damage to an enemy. Reuse up to {maxReuseCount} times after the initial use.
 card.bomb.name,폭탄 설치,Plant Bomb
 card.bomb.desc,거리 {distance} 이내의 빈 타일 하나를 선택해 폭탄을 설치합니다.,Choose an empty tile within {distance} and plant a bomb.
 card.chainbomb.name,부비 트랩,Booby Trap
 card.chainbomb.desc,거리 {distance} 이내의 빈 타일 하나를 선택해 연계 폭탄을 설치합니다.,Choose an empty tile within {distance} and plant a chain bomb.
 card.catchme.name,나 잡아봐라,Catch Me
-card.catchme.desc,이동 전의 위치에 폭탄을 설치합니다.,Plant a bomb on the tile you moved from.
+card.catchme.desc,이동 전의 위치에 폭탄을 설치합니다. 질주.,Plant a bomb on the tile you moved from.
 card.defuse.name,폭탄 해체,Bomb Defusal
-card.defuse.desc,"원하는 방향으로 한 칸 이동한 뒤, 이동한 칸에서 거리 {distance} 이내의 모든 폭탄을 터뜨립니다.","Move one tile in any direction, then detonate every bomb within {distance} of where you land."
+card.defuse.desc,"원하는 방향으로 한 칸 이동한 뒤, 거리 {distance} 이내의 모든 폭탄을 발동합니다.","Move one tile in any direction, then detonate every bomb within {distance} of where you land."
 card.drone.name,자폭 드론,Suicide Drone
 card.drone.desc,마지막 턴 종료 시 빈 타일 하나에 연계 폭탄을 설치합니다.,"When the last turn ends, plant a chain bomb on an empty tile."
 # 유물: relic.<id>.name / relic.<id>.desc — {이름}은 유물 에셋의 필드나 effects 안 필드 값으로 바뀐다,,
 relic.pedometer.name,만보기,Pedometer
 relic.pedometer.desc,한 턴에 {steps}칸 이상 이동하면 카드를 {count}장 뽑습니다. (턴당 1번),"After moving {steps} tiles in a turn, draw {count} card. (Once per turn)"
 relic.bombdamage.name,특제 화약,Special Gunpowder
-relic.bombdamage.desc,모든 폭탄의 데미지가 {bonus} 증가합니다.,All bombs deal {bonus} more damage.
+relic.bombdamage.desc,모든 폭탄의 데미지가 1 증가합니다.,All bombs deal {bonus} more damage.
 relic.lastturnchainbomb.name,마지막 선물,Parting Gift
 relic.lastturnchainbomb.desc,마지막 턴이 끝날 때 비어 있는 칸 하나에 연계 폭탄을 설치합니다.,"When the last turn ends, plant a chain bomb on a random empty tile."
 relic.reuse_damage.name,재사용,Reuse
@@ -41,15 +41,15 @@ obstacle.artbomb.name,예술 폭탄,Art Bomb
 card.examplecomplicate.name,예시로 만든 복잡한 카드,examplecomplicate
 card.examplecomplicate.desc,{shockwave.range} 거리 범위에 있는 장애물에 {shockwave.damage}의 데미지를 입힙니다.,godd
 card.givetrash.name,압축,zip
-card.givetrash.desc,패에 있는 카드에 [삭제 키워드]를 부여합니다,Assign [delete keyword] to the cards in the hand
+card.givetrash.desc,패에 있는 모든 카드에 삭제를 부여합니다.,Assign [delete keyword] to the cards in the hand
 card.trashattack.name,쓰레기 투척,Trash Throw
-card.trashattack.desc,적에게 피해를 {damage} 줍니다. 휴지통에 있는 카드 수만큼 재사용합니다.,Deal {damage} damage to an enemy. Reuse once for each card in the trash.
+card.trashattack.desc,피해를 {damage} 줍니다. 휴지통에 있는 카드 수만큼 반복합니다.,Deal {damage} damage to an enemy. Reuse once for each card in the trash.
 card.giftbarrage.name,선물 공세,Gift Barrage
-card.giftbarrage.desc,카드를 {count}장 뽑습니다.,Draw {count} cards.
+card.giftbarrage.desc,카드를 3장 뽑습니다. 삭제.,Draw {count} cards.
 card.recycle.name,재활용,Recycle
-card.recycle.desc,휴지통에서 카드 {count}장을 선택해 패로 가져옵니다.,Choose {count} card(s) from the trash and put them into your hand.
+card.recycle.desc,휴지통에서 카드 한 장을 선택해 패로 가져옵니다. 삭제.,Choose {count} card(s) from the trash and put them into your hand.
 card.masterkey.name,만능열쇠,Master Key
-card.masterkey.desc,패에서 잠금이 있는 카드를 {count}장 선택해 해금합니다.,Choose {count} locked card(s) in your hand and unlock them.
+card.masterkey.desc,패에서 잠금이 있는 카드를 1장 선택해 해금합니다. 삭제.,Choose {count} locked card(s) in your hand and unlock them.
 
 # 선택 창 안내: prompt.<이름>,,
 prompt.move_cards,{from} → {to}: 카드를 고르세요 ({n}/{total}),{from} → {to}: choose a card ({n}/{total})
@@ -68,19 +68,19 @@ pile.trash,휴지통,Trash
 card.crouch.name,웅크리기,Crouch
 card.crouch.desc,적에게 주저를 {hesitation} 부여합니다.,Apply {hesitation} Hesitation to an enemy.
 card.ptsd.name,PTSD,PTSD
-card.ptsd.desc,적에게 주저를 {hesitation} 부여합니다. 존재하는 폭탄마다 부여량이 {perBomb} 증가합니다.,Apply {hesitation} Hesitation to an enemy. Applies {perBomb} more for each bomb on the board.
+card.ptsd.desc,주저를 {hesitation} 부여합니다. 존재하는 폭탄마다 부여량이 2 증가합니다.,Apply {hesitation} Hesitation to an enemy. Applies {perBomb} more for each bomb on the board.
 card.reinforce.name,화력 보강,Reinforce Firepower
 card.reinforce.desc,무작위 빈 타일에 화약통을 설치합니다.,Place a Gunpowder Keg on a random empty tile.
 card.detonate.name,기폭,Detonate
-card.detonate.desc,폭탄 하나를 선택해 발동합니다.,Choose a bomb and detonate it.
+card.detonate.desc,폭탄 하나를 선택해 발동합니다. 무료.,Choose a bomb and detonate it.
 card.charm.name,애교부리기,Charm
 card.charm.desc,적에게 주저를 {hesitation} 부여합니다.,Apply {hesitation} Hesitation to an enemy.
 card.plead.name,애원,Plead
-card.plead.desc,피해를 {damage} 줍니다. 대상이 보유한 주저마다 피해량이 {perHesitation} 증가합니다.,Deal {damage} damage. Deals {perHesitation} more for each Hesitation on the target.
+card.plead.desc,피해를 {damage} 줍니다. 대상이 보유한 주저마다 피해량이 2 증가합니다.,Deal {damage} damage. Deals {perHesitation} more for each Hesitation on the target.
 card.movecute.name,MOVE CUTE,MOVE CUTE
-card.movecute.desc,이번 전투 동안 이동할 때마다 적에게 주저를 1 부여합니다.,"This battle, whenever you move, apply 1 Hesitation to an enemy."
+card.movecute.desc,이번 전투 동안 이동할 때마다 적에게 주저를 1 부여합니다. 삭제.,"This battle, whenever you move, apply 1 Hesitation to an enemy."
 card.demotivate.name,의욕 상실,Demotivate
-card.demotivate.desc,이번 전투 동안 적에게 주저를 부여할 때마다 부여량만큼의 피해를 줍니다.,"This battle, whenever you apply Hesitation to an enemy, deal damage equal to the amount."
+card.demotivate.desc,이번 전투 동안 적에게 주저를 부여할 때마다 부여량만큼의 피해를 줍니다. 삭제.,"This battle, whenever you apply Hesitation to an enemy, deal damage equal to the amount."
 obstacle.gunpowderkeg.name,화약통,Gunpowder Keg
 # 상태: status.<id 소문자>.name,,
 status.hesitation.name,주저,Hesitation
@@ -92,94 +92,94 @@ card.artbomb.desc,무작위 빈 타일에 예술 폭탄을 설치합니다.,Plac
 card.strike.name,강타,Bash
 card.strike.desc,피해를 {damage} 주고 주저를 {hesitation} 부여합니다.,Deal {damage} damage and apply {hesitation} Hesitation.
 card.act.name,연기,Act
-card.act.desc,적에게 주저를 {hesitation} 부여합니다.,Apply {hesitation} Hesitation to an enemy.
+card.act.desc,적에게 주저를 {hesitation} 부여합니다. 질주.,Apply {hesitation} Hesitation to an enemy.
 card.bombassembly.name,조립 자동화,Assembly Automation
-card.bombassembly.desc,빈 타일 하나에 연계 폭탄을 설치합니다.,Place a Chain Bomb on an empty tile.
+card.bombassembly.desc,빈 타일 하나에 연계 폭탄을 설치합니다. 잠금. 자동 잠금.,Place a Chain Bomb on an empty tile.
 relic.bombmold.name,폭탄용 거푸집,Bomb Mold
-relic.bombmold.desc,기본 폭탄의 피해량이 {bonus} 증가합니다.,Basic bombs deal {bonus} more damage.
+relic.bombmold.desc,기본 폭탄의 피해량이 3 증가합니다.,Basic bombs deal {bonus} more damage.
 relic.artificialtears.name,인공 눈물,Artificial Tears
-relic.artificialtears.desc,카드 효과로 주저를 부여할 때 부여량이 {bonus} 증가합니다.,Hesitation applied by card effects is increased by {bonus}.
+relic.artificialtears.desc,카드 효과로 주저를 부여할 때 부여량이 1 증가합니다.,Hesitation applied by card effects is increased by {bonus}.
 relic.sharkcannon.name,상어 모양 대포,Shark Cannon
-relic.sharkcannon.desc,폭탄이 발동할 때마다 카드를 {count}장 뽑습니다.,"Whenever a bomb goes off, draw {count} card."
+relic.sharkcannon.desc,폭탄이 발동할 때마다 카드를 1장 뽑습니다.,"Whenever a bomb goes off, draw {count} card."
 relic.whip.name,채찍,Whip
-relic.whip.desc,주저를 {threshold} 부여할 때마다 카드를 {count}장 뽑습니다.,"Every {threshold} Hesitation you apply, draw {count} card."
+relic.whip.desc,주저를 10 부여할 때마다 카드를 1장 뽑습니다.,"Every {threshold} Hesitation you apply, draw {count} card."
 status.hesitationboost.name,주저 효과 증가,Hesitation Boost
 card.primp.name,꽃단장,Primp
 card.primp.desc,이번 전투 동안 적이 보유한 주저의 효과가 20% 증가합니다.,"This battle, Hesitation on enemies is 20% more effective."
 card.gaze.name,응시,Gaze
-card.gaze.desc,적에게 주저를 {hesitation} 부여합니다. 카드를 {count}장 뽑습니다.,Apply {hesitation} Hesitation to an enemy. Draw {count} card.
+card.gaze.desc,적에게 주저를 {hesitation} 부여합니다. 카드를 1장 뽑습니다. 잠금. 자동 잠금.,Apply {hesitation} Hesitation to an enemy. Draw {count} card.
 card.killerqueen.name,킬러 퀸,Killer Queen
-card.killerqueen.desc,내가 설치한 모든 장애물을 연계 폭탄으로 교체합니다.,Replace all obstacles you placed with Chain Bombs.
+card.killerqueen.desc,내가 설치한 모든 장애물을 연계 폭탄으로 교체합니다. 삭제.,Replace all obstacles you placed with Chain Bombs.
 relic.ricecake.name,이사 떡,Housewarming Rice Cake
-relic.ricecake.desc,전투 시작 시 적에게 주저를 {hesitation} 부여합니다.,"At the start of battle, apply {hesitation} Hesitation to an enemy."
+relic.ricecake.desc,전투 시작 시 적에게 주저를 2 부여합니다.,"At the start of battle, apply {hesitation} Hesitation to an enemy."
 relic.claymore.name,클레이모어,Claymore
-relic.claymore.desc,연계 폭탄의 피해 횟수가 {bonus} 증가합니다.,Chain Bombs hit {bonus} more times.
+relic.claymore.desc,연계 폭탄의 피해 횟수가 2 증가합니다.,Chain Bombs hit {bonus} more times.
 # 질주 카드,,
 card.focus.name,집중,Focus
-card.focus.desc,카드를 {count}장 뽑습니다.,Draw {count} card(s).
+card.focus.desc,카드를 1장 뽑습니다. 질주,Draw {count} card(s).
 card.flurry.name,연타,Flurry
-card.flurry.desc,적에게 피해를 {damage} 줍니다.,Deal {damage} damage to an enemy.
+card.flurry.desc,피해를 {damage} 줍니다. 질주.,Deal {damage} damage to an enemy.
 card.climb.name,등반,Climb
-card.climb.desc,적에게 피해를 {damage} 줍니다.,Deal {damage} damage to an enemy.
+card.climb.desc,피해를 {damage} 줍니다. 질주.,Deal {damage} damage to an enemy.
 card.wings.name,날개,Wings
-card.wings.desc,패에서 카드를 {count}장 선택해 질주를 부여합니다.,Choose {count} card(s) in your hand and give them Dash.
+card.wings.desc,패에서 카드를 1장 선택해 질주를 부여합니다. 삭제.,Choose {count} card(s) in your hand and give them Dash.
 card.sprint.name,전력질주,Sprint
-card.sprint.desc,적에게 피해를 {damage} 줍니다. 비어 있는 타일마다 피해량이 {perEmptyTile} 증가합니다.,Deal {damage} damage to an enemy. Deals {perEmptyTile} more for each empty tile.
+card.sprint.desc,피해를 {damage} 줍니다. 비어있는 타일 수만큼 피해량이 증가합니다. 질주.,Deal {damage} damage to an enemy. Deals {perEmptyTile} more for each empty tile.
 # 잠금 카드,,
 card.jab.name,잽,Jab
-card.jab.desc,적에게 피해를 {damage} 줍니다. 카드를 {count}장 뽑습니다.,Deal {damage} damage to an enemy. Draw {count} card(s).
+card.jab.desc,피해를 {damage} 줍니다. 카드를 1장 뽑습니다. 잠금. 자동 잠금.,Deal {damage} damage to an enemy. Draw {count} card(s).
 card.earthshrink.name,축지법,Earth Shrink
-card.earthshrink.desc,거리 {distance}만큼 이동합니다. 재사용 {maxReuseCount}.,Move {distance} tile(s). Reuse {maxReuseCount}.
+card.earthshrink.desc,거리 {distance}만큼 이동합니다. 재사용 1. 잠금.,Move {distance} tile(s). Reuse {maxReuseCount}.
 card.bottomdeal.name,밑장빼기,Bottom Deal
-card.bottomdeal.desc,카드를 {count}장 뽑습니다.,Draw {count} cards.
+card.bottomdeal.desc,카드를 2장 뽑습니다. 잠금.,Draw {count} cards.
 card.creditloan.name,신용 대출,Credit Loan
-card.creditloan.desc,패에서 잠금이 없는 카드를 {count}장 선택해 해금 및 자동 잠금을 부여합니다.,Choose {count} card(s) in your hand without Lock and give them Unlock and Auto Lock.
+card.creditloan.desc,패에서 잠금이 없는 카드를 1장 선택해 해금 및 자동 잠금을 부여합니다.,Choose {count} card(s) in your hand without Lock and give them Unlock and Auto Lock.
 card.hammer.name,망치질,Hammering
-card.hammer.desc,적에게 피해를 {damage} 줍니다.,Deal {damage} damage to an enemy.
+card.hammer.desc,피해를 {damage} 줍니다. 잠금.,Deal {damage} damage to an enemy.
 # 테마 키워드 없는 카드,,
 card.slam.name,내려찍기,Slam
-card.slam.desc,적에게 피해를 {damage} 줍니다.,Deal {damage} damage to an enemy.
+card.slam.desc,피해를 {damage} 줍니다.,Deal {damage} damage to an enemy.
 card.rampage.name,난동피우기,Rampage
-card.rampage.desc,적에게 피해를 {damage} 줍니다. 비어 있는 타일마다 피해량이 {perEmptyTile} 증가합니다.,Deal {damage} damage to an enemy. Deals {perEmptyTile} more for each empty tile.
+card.rampage.desc,피해를 {damage} 줍니다. 비어있는 타일마다 피해량이 2 증가합니다.,Deal {damage} damage to an enemy. Deals {perEmptyTile} more for each empty tile.
 card.relocate.name,재배치,Relocate
-card.relocate.desc,적에게 피해를 {damage} 줍니다. 타일 두 개를 골라 위에 있는 개체를 교환합니다. 빈 타일을 선택할 수 있습니다.,Deal {damage} damage to an enemy. Choose two tiles and swap what is on them. Empty tiles can be chosen.
+card.relocate.desc,피해를 {damage} 줍니다. 타일 두 개를 골라 위에 있는 개체를 교환합니다. 빈 타일을 선택할 수 있습니다.,Deal {damage} damage to an enemy. Choose two tiles and swap what is on them. Empty tiles can be chosen.
 card.worldsedge.name,세계의 경계,World's Edge
-card.worldsedge.desc,이번 전투 동안 보드 바깥으로 이동하려 할 때 반대편 끝 타일로 이동합니다. 가하는 피해량이 {buff.percent}% 감소합니다.,"This battle, moving off the board takes you to the tile on the opposite edge. Damage you deal is reduced by {buff.percent}%."
+card.worldsedge.desc,이번 전투 동안 보드 바깥으로 이동하려 할 때 반대편 끝 타일로 이동합니다. 가하는 피해량이 20% 감소합니다. 삭제.,"This battle, moving off the board takes you to the tile on the opposite edge. Damage you deal is reduced by {buff.percent}%."
 # 유물 1차 (끈끈이 장갑·폭죽·자가수리키트·락픽·독수리 깃털·제트팩),,
 relic.stickygloves.name,끈끈이 장갑,Sticky Gloves
-relic.stickygloves.desc,매 턴 카드를 {count}장 더 뽑습니다.,Draw {count} more card each turn.
+relic.stickygloves.desc,매턴 카드를 1장 더 뽑습니다.,Draw {count} more card each turn.
 relic.firecracker.name,폭죽,Firecracker
-relic.firecracker.desc,전투를 시작할 때 적 사기의 {percent}%만큼 피해를 줍니다.,"At the start of battle, deal damage equal to {percent}% of the enemy's Morale."
+relic.firecracker.desc,전투를 시작할 때 적 사기의 5%만큼 피해를 줍니다.,"At the start of battle, deal damage equal to {percent}% of the enemy's Morale."
 relic.repairkit.name,자가수리키트,Self-Repair Kit
-relic.repairkit.desc,전투에서 이기면 최대 HP의 {percent}%만큼 HP를 회복합니다.,"After winning a battle, heal {percent}% of your max HP."
+relic.repairkit.desc,전투 종료 후 hp를 3% 회복합니다.,"After winning a battle, heal {percent}% of your max HP."
 relic.lockpick.name,락픽,Lockpick
-relic.lockpick.desc,이동이 {minMoves}번 이상 필요한 잠금 카드에 필요한 마지막 이동을 생략합니다.,Locked cards that need {minMoves} or more moves skip their last move.
+relic.lockpick.desc,이동이 3번 이상 필요한 잠금 카드에 필요한 마지막 이동을 생략합니다.,Locked cards that need {minMoves} or more moves skip their last move.
 relic.eaglefeather.name,독수리 깃털,Eagle Feather
-relic.eaglefeather.desc,카드를 {threshold}번 재사용할 때마다 에너지를 {amount} 회복합니다.,"Every {threshold} card reuses, gain {amount} Energy."
+relic.eaglefeather.desc,카드를 5번 재사용할 때마다 에너지를 1 회복합니다.,"Every {threshold} card reuses, gain {amount} Energy."
 relic.jetpack.name,제트팩,Jetpack
-relic.jetpack.desc,순간이동이 HP를 소모하지 않습니다.,Teleporting costs no HP.
+relic.jetpack.desc,순간이동이 hp를 소모하지 않습니다.,Teleporting costs no HP.
 # 유물 2차 (기계 심장·이온 음료·환경보호 포스터·두꺼운 패딩·칭찬 스티커·캐스트 퍼즐),,
 relic.mechanicalheart.name,기계 심장,Mechanical Heart
-relic.mechanicalheart.desc,처음으로 치명적인 피해를 입었을 때 HP {leaveHp}을 남기고 생존합니다.,"The first time you would die, survive with {leaveHp} HP."
+relic.mechanicalheart.desc,최초로 치명적인 피해를 입었을 때 hp 1을 남기고 생존합니다. 마지막 전투에선 발동하지 않습니다.,"The first time you would die, survive with {leaveHp} HP."
 relic.iondrink.name,이온 음료,Ion Drink
-relic.iondrink.desc,한 카드를 {minReuses}번 이상 재사용하면 효과를 한 번 더 발동합니다.,"When a card is reused {minReuses} or more times, trigger its effect once more."
+relic.iondrink.desc,한 카드를 2번 이상 재사용할 때 효과를 한 번 더 발동합니다.,"When a card is reused {minReuses} or more times, trigger its effect once more."
 relic.ecoposter.name,환경보호 포스터,Eco Poster
-relic.ecoposter.desc,카드를 삭제할 때마다 적에게 주저를 {hesitation} 부여합니다.,"Whenever a card is deleted, apply {hesitation} Hesitation to an enemy."
+relic.ecoposter.desc,카드를 삭제할 때마다 적에게 주저를 1 부여합니다.,"Whenever a card is deleted, apply {hesitation} Hesitation to an enemy."
 relic.thickpadding.name,두꺼운 패딩,Thick Padding
-relic.thickpadding.desc,HP를 잃을 때 {reducePercent}%만큼 덜 잃습니다.,Lose {reducePercent}% less HP.
+relic.thickpadding.desc,hp를 잃을 때 10%만큼 덜 입습니다.,Lose {reducePercent}% less HP.
 relic.praisesticker.name,칭찬 스티커,Praise Sticker
-relic.praisesticker.desc,카드가 해금될 때 버린 카드 더미에 있다면 뽑을 카드 더미 맨 위로 옮깁니다.,"When a card is unlocked while in the discard pile, put it on top of the draw pile."
+relic.praisesticker.desc,카드가 해금될 때 버린 카드 더미에 있다면 뽑을 카드 더미로 옮깁니다.,"When a card is unlocked while in the discard pile, put it on top of the draw pile."
 relic.castpuzzle.name,캐스트 퍼즐,Cast Puzzle
-relic.castpuzzle.desc,해금을 {threshold}번 할 때마다 카드를 {count}장 뽑습니다.,"Every {threshold} unlocks, draw {count} card."
+relic.castpuzzle.desc,해금을 2번 할 때마다 카드를 1장 뽑습니다.,"Every {threshold} unlocks, draw {count} card."
 relic.suspiciousfang.name,수상한 송곳니,Suspicious Fang
-relic.suspiciousfang.desc,전투 종료 후 HP 보상이 {percent}% 증가합니다.,Post-battle HP rewards are increased by {percent}%.
+relic.suspiciousfang.desc,전투 종료 후 hp 보상이 10% 증가합니다.,Post-battle HP rewards are increased by {percent}%.
 relic.bingoboard.name,빙고판,Bingo Board
 relic.bingoboard.desc,전투 시작 시 초기 위치를 선택할 수 있습니다.,"At the start of battle, you may choose your starting tile."
 # 버프 카드 (카운터·노력의 결실, 세계의 경계는 버프 문구만) — 버프 이름·설명: buff.<id>.name / buff.<id>.desc,,
 card.counter.name,카운터,Counter
-card.counter.desc,다음에 적이 내가 서 있는 타일 위에 행동하려고 하면 피해를 {buff.damage} 줍니다.,"The next time an enemy acts on the tile you stand on, deal {buff.damage} damage to it."
+card.counter.desc,다음에 적이 플레이어가 서있는 타일 위에 행동하려고 하면 그 전에 피해를 {damage} 줍니다.,"The next time an enemy acts on the tile you stand on, deal {buff.damage} damage to it."
 card.fruitofeffort.name,노력의 결실,Fruit of Effort
-card.fruitofeffort.desc,이번 전투 동안 카드가 해금되었을 때 뽑을 카드 더미에 있다면 패로 가져옵니다.,"This battle, when a card is unlocked while in the draw pile, put it into your hand."
+card.fruitofeffort.desc,이번 전투 동안 카드가 해금되었을 때 뽑을 카드 더미에 있다면 패로 가져옵니다. 삭제.,"This battle, when a card is unlocked while in the draw pile, put it into your hand."
 buff.counter.name,카운터,Counter
 buff.counter.desc,턴 종료 때 적이 내가 서 있는 칸에 행동하면 먼저 그 적에게 피해를 {damage} × 수치만큼 주고 사라집니다.,"At turn end, when an enemy acts on your tile, first deal {damage} damage times the stacks to it, then this is removed."
 buff.fruitofeffort.name,노력의 결실,Fruit of Effort
