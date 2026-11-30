@@ -43,6 +43,8 @@ teleport|순간이동할 타일을 선택하세요|Choose a teleport destination
 pass|지나갈 때|On pass
 arrive|도착 시|On arrival
 intent|적 행동 예고|Enemy intent
+intentNow|이번 턴|This turn
+intentNext|다음 턴 예고|Next turn
 morale|사기|Morale
 damage|피해|Damage
 place|설치|Place

@@ -136,6 +136,7 @@ namespace MoveCute
                 ctx.Teleport(pos).Forget();
                 return;
             }
+            if (pick == null && !teleportMode && !modal.gameObject.activeSelf) { InspectTile(pos); return; }
             ClickAway();
         }
 
@@ -146,6 +147,7 @@ namespace MoveCute
             if (pick != null) return;   // 대상 지정 중에는 다른 카드를 눌러도 무시한다
             if (modal.gameObject.activeSelf || !M.CanInput) return;
             teleportMode = false;
+            inspectedTile = null;
             selectedCard = card;
             ShowCard(card);
             Preview(card);
@@ -241,6 +243,8 @@ namespace MoveCute
         public Awaitable IntentDeclared(Enemy enemy)
         {
             RefreshEnemy(enemyViews[enemy], enemy);
+            foreach (var pos in tiles.Keys) RefreshTile(pos);   // 다음 턴 예고 원
+            RefreshInspectedTileInfo();
             return Punch(ViewOf(enemy), 0.15f);
         }
 
@@ -373,12 +377,14 @@ namespace MoveCute
         public Awaitable TileEffectAdded(Vector2Int pos, TileEffect effect)
         {
             RefreshTile(pos);
+            RefreshInspectedTileInfo();
             return Punch(tiles[pos].transform, 0.12f);
         }
 
         public Awaitable TileEffectRemoved(Vector2Int pos, TileEffect effect)
         {
             RefreshTile(pos);
+            RefreshInspectedTileInfo();
             return AwaitableUtil.Completed();
         }
 
@@ -475,6 +481,7 @@ namespace MoveCute
             enemyViews.Clear();
             boardViews.Clear();
             unitViews.Clear();
+            inspectedTile = null;
 
             int n = ctx.Board.Size;
             board.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
@@ -552,6 +559,31 @@ namespace MoveCute
             foreach (var te in tile.Effects)
                 lines.Add($"{TriggerName(te.Trigger)}\n{string.Join(" / ", te.Effects.Select(DescribeEffect))}");
             boardViews[view].Render(color, string.Join("\n", lines));
+            boardViews[view].SetIntentMarks(IntentColors(pos));
+        }
+
+        readonly List<Color> intentColors = new();
+
+        /// <summary>이 칸에 걸린 다음 턴 예고의 발동 조건 색 (중복 없이). 전투가 끝났으면 비운다.</summary>
+        List<Color> IntentColors(Vector2Int pos)
+        {
+            intentColors.Clear();
+            if (ctx.IsOver) return intentColors;
+            foreach (var (trigger, _) in NextIntentsAt(pos))
+            {
+                var color = TriggerColor(trigger);
+                if (!intentColors.Contains(color)) intentColors.Add(color);
+            }
+            return intentColors;
+        }
+
+        /// <summary>이 칸에 걸린 모든 적의 다음 턴 예고 (발동 조건, 효과).</summary>
+        IEnumerable<(TileTrigger trigger, List<Effect> effects)> NextIntentsAt(Vector2Int pos)
+        {
+            foreach (var enemy in ctx.Enemies)
+                if (enemy.NextIntent != null)
+                    foreach (var p in enemy.NextIntent.tileEffects)
+                        if (p.pos == pos) yield return (p.trigger, p.effects);
         }
 
         void RefreshCard(CardInstance card)
@@ -618,13 +650,6 @@ namespace MoveCute
 
         static void Paint(Button view, Color color) => view.image.color = color;
         static Text Label(Button view) => view.GetComponentInChildren<Text>();
-
-        static string IntentSummary(Enemy enemy)
-        {
-            var intent = enemy.CurrentIntent;
-            if (intent == null) return "";
-            return $"예고: 타일 {intent.tileEffects.Count} / 행동 {intent.turnEndActions.Count}";
-        }
 
         static string EffectName(Effect effect) => effect?.GetType().Name.Replace("Effect", "") ?? "-";
 

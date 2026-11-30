@@ -485,7 +485,7 @@ namespace MoveCute
 
         static string IntentSummary(Enemy enemy)
         {
-            var intent = enemy.CurrentIntent;
+            var intent = enemy.NextIntent;
             if (intent == null) return "";
             return $"예고: 타일 {intent.tileEffects.Count} / 행동 {intent.turnEndActions.Count}";
         }

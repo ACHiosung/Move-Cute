@@ -60,6 +60,16 @@ namespace MoveCute
         public int Turn;
         public int TeleportsThisTurn;
         public BattlePhase Phase { get; private set; } = BattlePhase.NotStarted;
+
+        /// <summary>제한 턴의 마지막 턴인지 (이 턴이 끝나면 남은 사기만큼 피해). 적은 마지막 턴에 다음 턴 예고를 하지 않는다.</summary>
+        public bool IsLastTurn
+        {
+            get
+            {
+                if (BattleTestOptions.InfiniteTurns) return false;   // [TestingTools] 턴 수 무한
+                return Turn >= Config.turnLimit;
+            }
+        }
         public bool IsOver => Phase is BattlePhase.Won or BattlePhase.Lost;
         /// <summary>플레이어 입력을 받을 수 있는 상태. 해결 중이거나 전투가 끝났으면 false.</summary>
         public bool CanAct => Phase == BattlePhase.PlayerAction;
