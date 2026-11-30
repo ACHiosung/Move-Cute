@@ -31,8 +31,13 @@ namespace MoveCute
         [Tooltip("특수 카드만 고른다. 고른 클래스의 Play가 카드 해결을 맡는다. (없음) = 기본 카드 (이동 → 부가 효과)")]
         [SerializeReference, SubclassPicker] public CardInstance behavior;
 
-        /// <summary>현재 언어의 설명. {damage}처럼 중괄호 안 이름은 behavior, keywords, effects의 같은 이름 필드 값으로 바뀐다.</summary>
-        public string Description => Loc.Format(descKey, new object[] { behavior, keywords }.Concat(effects), "");
+        /// <summary>
+        /// 현재 언어의 설명. {damage}처럼 중괄호 안 이름은 behavior, keywords, effects의 같은 이름 필드 값으로 바뀐다.
+        /// 거기 없으면 카드가 거는 버프 에셋의 필드에서도 찾는다 (예: 카운터의 {damage} = 버프의 damage).
+        /// </summary>
+        public string Description => Loc.Format(descKey,
+            new object[] { behavior, keywords }.Concat(effects)
+                .Concat(effects.OfType<GrantBuffEffect>().Select(g => (object)g.buff)), "");
 
         /// <summary>런 덱에 넣을 카드를 만든다. behavior를 골랐으면 그 하위 클래스로 만든다.</summary>
         public CardInstance CreateCard() => CardInstance.Create(this);

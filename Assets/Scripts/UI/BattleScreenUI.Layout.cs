@@ -450,10 +450,10 @@ namespace MoveCute
         void RefreshScreenHud()
         {
             RefreshBattleBuffs();
-            if (shownCurrentBattle != ctx.Run.BattleNumber)
+            if (shownCurrentBattle != ctx.BattleNumber)
             {
-                shownCurrentBattle = ctx.Run.BattleNumber;
-                currentBattleText.text = $"{ctx.Run.BattleNumber} / 6";
+                shownCurrentBattle = ctx.BattleNumber;
+                currentBattleText.text = $"{ctx.BattleNumber} / 6";
             }
             bool languageChanged = hudLanguage != Loc.Language;
             hudLanguage = Loc.Language;
