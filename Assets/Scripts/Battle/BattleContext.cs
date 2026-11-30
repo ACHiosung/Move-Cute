@@ -73,6 +73,7 @@ namespace MoveCute
             Presenter = presenter ?? new NullBattlePresenter();
             Input = input ?? new AutoPlayerInput();
             Board = new Board(run.BoardSize, run.Rng);
+            if (BattleTestOptions.BoardSize > 0) Board = new Board(BattleTestOptions.BoardSize, run.Rng);   // [TestingTools] 보드 크기 고정
             Piles = new CardPiles(run.Rng);
             foreach (var e in enemies) Enemies.Add(e.CreateEnemy());
         }
@@ -104,6 +105,7 @@ namespace MoveCute
                 Player.Pos = Board.Center;   // TODO: 4x4는 첫 패 전에 중앙 4칸 중 선택
 
                 foreach (var card in Run.Deck) Piles.Draw.Add(card.Clone());
+                if (BattleTestOptions.OrderedDraw) Piles.Draw.Reverse(); else   // [TestingTools] 덱 순서대로 뽑기 (뒤에서부터 뽑으므로 뒤집는다)
                 Piles.Shuffle(Piles.Draw);
 
                 foreach (var relic in Run.Relics) relic.Bind(this);
@@ -216,6 +218,7 @@ namespace MoveCute
             try
             {
                 TeleportsThisTurn++;
+                if (!BattleTestOptions.InfiniteEnergy)   // [TestingTools] 에너지 무한
                 Energy--;
                 await Presenter.EnergyChanged(Energy);
                 int cost = LosePlayerHp(EffectSource.System, TeleportHpCost, PlayerHpLossKind.Teleport);
@@ -260,6 +263,7 @@ namespace MoveCute
             try
             {
                 bool lastTurn = Turn >= Config.turnLimit;
+                if (BattleTestOptions.InfiniteTurns) lastTurn = false;   // [TestingTools] 턴 수 무한
 
                 // 1. 턴 종료 효과 정산
                 await TriggerTile(Player.Pos, TileTrigger.TurnEndStanding);
