@@ -52,6 +52,7 @@ namespace MoveCute
             if (startingDeck.Count == 0) Debug.LogError("BattleManager.startingDeck가 비어 있습니다. 카드 에셋을 넣어 주세요.", this);
             foreach (var c in startingDeck.Where(c => c != null)) Run.Deck.Add(c.CreateCard());
             foreach (var r in relics.Where(r => r != null)) Run.Relics.Add(r.CreateRelic());
+            BattleTestOptions.OnNewRun(Run);   // [TestingTools] 덱 프리셋·모든 유물 넣기
         }
 
         public Awaitable StartBattle()

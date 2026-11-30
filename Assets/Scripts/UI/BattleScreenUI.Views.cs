@@ -27,6 +27,8 @@ namespace MoveCute
             public Image Tile, Icon;
             public Text Name, Counter;
             public bool ShownSpent;
+            public CanvasGroup Fade;
+            public bool ShownEnabled;   // 켜기·끄기는 아이콘 클릭 말고 에디터 창(유물 켜기·끄기, Testing Tools)에서도 바뀐다
         }
         readonly List<RelicView> relicViews = new();
         static readonly Color RelicTile = new(0.24f, 0.24f, 0.24f);
@@ -77,16 +79,26 @@ namespace MoveCute
 
         void ShowRelics()
         {
-            const int rows = 10, capacity = rows * 2;
+            // 모든 유물을 보여 준다. 10개까지 1열, 20개까지 반 크기 2열(한 열 10개).
+            // 그보다 많으면 2열로 아래까지 늘리고, 높이가 모자라면 열을 늘리며 아이콘을 줄인다.
+            const int baseRows = 10;
             const float gap = 4f;
-            int count = Mathf.Min(ctx.Run.Relics.Count, capacity);
+            int count = ctx.Run.Relics.Count;
             var playerPanel = (RectTransform)playerPanelRoot;
             var detailPanel = (RectTransform)detailPanelRoot;
             var boardFrame = (RectTransform)board.transform.parent;
             float height = playerPanel.anchoredPosition.y - detailPanel.anchoredPosition.y + detailPanel.rect.height;
-            float size = (height - (rows - 1) * gap) / rows;
-            if (count > rows) size *= 0.5f;
-            float width = count > rows ? 2 * size + gap : size;
+            float baseSize = (height - (baseRows - 1) * gap) / baseRows;
+            int columns = count > baseRows ? 2 : 1;
+            float size = baseSize / columns;
+            int rows = Mathf.Max(baseRows, Mathf.CeilToInt(count / (float)columns));
+            while (columns < count && rows * (size + gap) - gap > height)
+            {
+                columns++;
+                size = baseSize / columns;
+                rows = Mathf.Max(baseRows, Mathf.CeilToInt(count / (float)columns));
+            }
+            float width = columns * size + (columns - 1) * gap;
             float available = boardFrame.anchoredPosition.x - playerPanel.rect.width;
             float outerGap = count == 0 ? available / 2 : (available - width) / 3;
             float panelX = count == 0 ? outerGap : 2 * outerGap + width;
@@ -147,7 +159,7 @@ namespace MoveCute
                     if (ReferenceEquals(hoveredInfoOwner, tile)) RestorePanel();
                 };
 
-                var view = new RelicView { Relic = relic, Tile = tile };
+                var view = new RelicView { Relic = relic, Tile = tile, Fade = fade, ShownEnabled = relic.Enabled };
                 relicViews.Add(view);
                 if (data.icon != null)
                 {
@@ -171,9 +183,6 @@ namespace MoveCute
                 }
                 if (relic is ICountingRelic) view.Counter = RelicCounter(rect, size);
             }
-            int extra = ctx.Run.Relics.Count - count;
-            if (extra > 0)
-                RelicLabel(relicList, $"+{extra}", new Vector2(0, -rows * (size + gap)), new Vector2(width, size));
             RefreshRelicStates();
         }
 
@@ -204,9 +213,17 @@ namespace MoveCute
         /// </summary>
         void RefreshRelicStates()
         {
+            bool enabledChanged = false;
             foreach (var view in relicViews)
             {
                 if (view.Tile == null) continue;
+                if (view.Relic.Enabled != view.ShownEnabled)
+                {
+                    view.ShownEnabled = view.Relic.Enabled;
+                    if (view.Fade != null) view.Fade.alpha = view.ShownEnabled ? 1f : 0.35f;
+                    if (ReferenceEquals(hoveredInfoOwner, view.Tile)) RestorePanel();
+                    enabledChanged = true;
+                }
                 if (view.Counter != null && view.Relic is ICountingRelic counting)
                 {
                     string text = counting.DisplayValue.ToString();
@@ -219,6 +236,7 @@ namespace MoveCute
                 if (view.Icon != null) view.Icon.material = spent ? grayscaleMaterial : null;
                 if (view.Name != null) view.Name.color = spent ? SpentRelicName : Color.white;
             }
+            if (enabledChanged) foreach (var card in cards.Keys) RefreshCard(card);   // 유물이 바꾸는 카드 수치(피해 등) 다시 표시
         }
 
         Text RelicLabel(RectTransform parent, string value, Vector2 position, Vector2 size)
