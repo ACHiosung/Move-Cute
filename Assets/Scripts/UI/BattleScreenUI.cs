@@ -125,6 +125,7 @@ namespace MoveCute
 
         void OnTileClick(Vector2Int pos)
         {
+            if (TryConfirmBoardTarget()) return;
             if (ctx.Board.Get(pos).Occupant is Obstacle obstacle && TryPick(obstacle)) return;
             if (TryPick(pos)) return;
             if (teleportMode && M.CanInput && ctx.Board.IsPassable(pos) && pos != ctx.Player.Pos)
@@ -495,7 +496,7 @@ namespace MoveCute
             {
                 var view = Instantiate(enemyPrefab, enemies);
                 view.gameObject.SetActive(true);
-                view.onClick.AddListener(() => { if (!TryPick(e)) ClickAway(); });
+                view.onClick.AddListener(() => { if (!TryConfirmBoardTarget() && !TryPick(e)) ClickAway(); });
                 enemyViews[e] = view;
                 unitViews.Add(view, view.GetComponent<BattleEnemyView>());
                 BindEnemy(view, e);
@@ -542,9 +543,9 @@ namespace MoveCute
             var color = TileBase;
             if (tile.Effects.Count > 0) color = TriggerColor(tile.Effects[0].Trigger);
             if (tile.Occupant != null) color = ObstacleColor;
-            SetFrame(view, (pickable != null && (pickable.Contains(pos) ||
+            SetFrame(view, !PickingWholeBoard && ((pickable != null && (pickable.Contains(pos) ||
                 tile.Occupant != null && pickable.Contains(tile.Occupant))) ||
-                teleportMode && ctx.Board.IsPassable(pos) && pos != ctx.Player.Pos);
+                teleportMode && ctx.Board.IsPassable(pos) && pos != ctx.Player.Pos));
 
             var lines = new List<string>();
             if (tile.Occupant != null) lines.Add($"{tile.Occupant} {tile.Occupant.Hp}");

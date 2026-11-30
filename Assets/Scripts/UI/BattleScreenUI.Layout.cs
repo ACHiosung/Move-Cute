@@ -32,10 +32,12 @@ namespace MoveCute
         [TextArea] public string[] enemyDescriptions = Array.Empty<string>();
 
         CardInstance selectedCard, inspectedCard;
-        RectTransform keywordButtonsRoot;
+        RectTransform keywordButtonsRoot, keywordPanelConnector;
+        BattleKeywordDescription keywordDescription;
         readonly List<Button> keywordButtons = new();
         const int KeywordsPerRow = 3;
         const float KeywordInset = 25f, KeywordBottom = 16f, KeywordHeight = 30f, KeywordGap = 6f;
+        const float KeywordPanelWidth = 300f, KeywordPanelGap = 24f, KeywordPanelPadding = 12f;
         string openKeyword;
         object hoveredInfoOwner;
         Action hoveredInfoDisplay;
@@ -221,6 +223,7 @@ namespace MoveCute
             detailName.text = card.Data.DisplayName;
             detailMeta.text = "";
             detailMoves.supportRichText = true;
+            detailMoves.fontStyle = FontStyle.Bold;
             detailMoves.text = CardMoveDisplay.FormatArrows(card, MoveDisplayContext);
             detailMoves.gameObject.SetActive(!card.IsUnlocked && card.Moves.Count > 0);
             detailMoves.alignment = TextAnchor.MiddleCenter;
@@ -228,15 +231,39 @@ namespace MoveCute
             detailMoves.rectTransform.pivot = new Vector2(0, 0.5f);
             detailMoves.rectTransform.position = artRect.TransformPoint(
                 new Vector3(artRect.rect.xMax + 9f, artRect.rect.center.y));
-            detailDescription.text = card.Data.Description;
+            string description = card.Data.Description;
             CardMoveDisplay.GetRange(card, MoveDisplayContext, out _, out int moveCount);
             if (card.IsLocked && moveCount < card.Moves.Count)
-                detailDescription.text += "\n" + T("IgnoredMovesDesc");
+                description += "\n" + T("IgnoredMovesDesc");
+            keywordDescription.SetDescription(description, DescriptionKeywordTerms());
             RefreshKeywords(card);
+        }
+
+        List<BattleKeywordDescription.Term> DescriptionKeywordTerms()
+        {
+            var terms = new List<BattleKeywordDescription.Term>();
+            foreach (string key in new[] { "AutoLock", "ChainBomb", "ArtBomb", "GunpowderKeg", "Hesitation",
+                "Unlock", "Lock", "Delete", "Dash", "Retain", "Free", "Bomb", "Trash", "Draw", "Reuse" })
+                terms.Add(new BattleKeywordDescription.Term(key, T(key)));
+            if (Loc.Language == "en")
+            {
+                terms.Add(new BattleKeywordDescription.Term("Lock", "locked"));
+                terms.Add(new BattleKeywordDescription.Term("Unlock", "unlocked"));
+                terms.Add(new BattleKeywordDescription.Term("Bomb", "bombs"));
+                terms.Add(new BattleKeywordDescription.Term("ChainBomb", "chain bombs"));
+                terms.Add(new BattleKeywordDescription.Term("ArtBomb", "art bombs"));
+            }
+            else
+                terms.Add(new BattleKeywordDescription.Term("Draw", "뽑습니다"));
+            return terms;
         }
 
         void InitializeKeywords()
         {
+            keywordDescription = detailDescription.GetComponent<BattleKeywordDescription>();
+            if (!keywordDescription) keywordDescription = detailDescription.gameObject.AddComponent<BattleKeywordDescription>();
+            keywordDescription.KeywordEntered = key => ShowKeyword(key, null);
+            keywordDescription.KeywordExited = CloseKeyword;
             var detail = (RectTransform)detailPanelRoot;
             keywordButtonsRoot = new GameObject("Keywords", typeof(RectTransform)).GetComponent<RectTransform>();
             keywordButtonsRoot.SetParent(detail, false);
@@ -244,15 +271,31 @@ namespace MoveCute
             keywordButtonsRoot.anchorMax = Vector2.right;
             keywordButtonsRoot.offsetMin = new Vector2(KeywordInset, KeywordBottom);
             keywordButtonsRoot.offsetMax = new Vector2(-KeywordInset, KeywordBottom + KeywordHeight);
-            keywordPanel.sizeDelta = new Vector2(detail.rect.width - 2 * KeywordInset, 76);
+            keywordPanel.anchorMin = keywordPanel.anchorMax = keywordPanel.pivot = Vector2.up;
+            keywordPanel.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, KeywordPanelWidth);
             detailDescription.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 214);
-            keywordPanel.GetComponent<Image>().raycastTarget = true;
-            keywordText.alignment = TextAnchor.MiddleCenter;
+            var panelImage = keywordPanel.GetComponent<Image>();
+            panelImage.raycastTarget = true;
+            panelImage.color = detail.GetComponent<Image>().color;
+            var support = panelSupports != null ? panelSupports.GetComponentInChildren<Image>(true) : null;
+            var connector = new GameObject("PanelConnector", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            var connectorRect = keywordPanelConnector = connector.rectTransform;
+            connectorRect.SetParent(keywordPanel, false);
+            connectorRect.anchorMin = connectorRect.anchorMax = Vector2.up;
+            connectorRect.pivot = new Vector2(1, 0.5f);
+            connectorRect.anchoredPosition = Vector2.zero;
+            connectorRect.sizeDelta = new Vector2(KeywordPanelGap, support ? support.rectTransform.rect.width : 14f);
+            connector.color = support ? support.color : new Color(0.3f, 0.48f, 0.66f);
+            connector.raycastTarget = false;
+            keywordText.alignment = TextAnchor.UpperLeft;
+            keywordText.resizeTextForBestFit = false;
+            keywordText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            keywordText.verticalOverflow = VerticalWrapMode.Overflow;
             var textRect = keywordText.rectTransform;
             textRect.anchorMin = Vector2.zero;
             textRect.anchorMax = Vector2.one;
-            textRect.offsetMin = new Vector2(12, 8);
-            textRect.offsetMax = new Vector2(-12, -8);
+            textRect.offsetMin = Vector2.one * KeywordPanelPadding;
+            textRect.offsetMax = -textRect.offsetMin;
         }
 
         void RefreshKeywords(CardInstance card)
@@ -277,7 +320,6 @@ namespace MoveCute
                 rect.anchoredPosition = new Vector2(
                     -(rowEnd - i - 1) * (buttonWidth + KeywordGap), row * (KeywordHeight + KeywordGap));
                 button.gameObject.SetActive(true);
-                if (openKeyword == key) PositionKeywordPanel(rect);
             }
             int rowCount = (keys.Count + KeywordsPerRow - 1) / KeywordsPerRow;
             float extraHeight = Mathf.Max(0, rowCount - 1) * (KeywordHeight + KeywordGap);
@@ -285,7 +327,11 @@ namespace MoveCute
             for (int i = keys.Count; i < keywordButtons.Count; i++)
                 keywordButtons[i].gameObject.SetActive(false);
             keywordButtonsRoot.gameObject.SetActive(keys.Count > 0);
-            if (openKeyword != null) keywordText.text = T(openKeyword + "Desc");
+            if (openKeyword != null)
+            {
+                keywordText.text = T(openKeyword + "Desc");
+                PositionKeywordPanel();
+            }
         }
 
         Button CreateKeywordButton()
@@ -318,18 +364,27 @@ namespace MoveCute
             return button;
         }
 
-        void PositionKeywordPanel(RectTransform button)
+        void PositionKeywordPanel()
         {
-            keywordPanel.position = button.TransformPoint(
-                new Vector3(button.rect.xMax + 8, button.rect.center.y + keywordPanel.rect.height / 2));
+            keywordPanel.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, KeywordPanelWidth);
+            float height = Mathf.Ceil(Mathf.Max(keywordText.fontSize, keywordText.preferredHeight)
+                + 2 * KeywordPanelPadding);
+            keywordPanel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+            var settings = keywordText.GetGenerationSettings(new Vector2(KeywordPanelWidth - 2 * KeywordPanelPadding, 0));
+            float lineHeight = keywordText.cachedTextGeneratorForLayout.GetPreferredHeight("Ag", settings) / keywordText.pixelsPerUnit;
+            float singleLinePanelHeight = Mathf.Ceil(Mathf.Max(keywordText.fontSize, lineHeight) + 2 * KeywordPanelPadding);
+            keywordPanelConnector.anchoredPosition = new Vector2(0, -singleLinePanelHeight * 0.5f);
+            var detail = (RectTransform)detailPanelRoot;
+            keywordPanel.position = detail.TransformPoint(
+                new Vector3(detail.rect.xMax + KeywordPanelGap, detail.rect.yMax));
         }
 
-        void ShowKeyword(string key, RectTransform button)
+        void ShowKeyword(string key, RectTransform _)
         {
             openKeyword = key;
             keywordText.text = T(key + "Desc");
             keywordPanel.gameObject.SetActive(true);
-            PositionKeywordPanel(button);
+            PositionKeywordPanel();
             keywordPanel.SetAsLastSibling();
         }
 
@@ -388,13 +443,18 @@ namespace MoveCute
 
 
 
-        int? shownGold, shownHp, shownMaxHp, shownEnergy, shownMaxEnergy, shownTurns, shownTurnLimit, shownDraw, shownDiscard, shownTrash;
+        int? shownGold, shownHp, shownMaxHp, shownEnergy, shownMaxEnergy, shownTurns, shownTurnLimit, shownDraw, shownDiscard, shownTrash, shownCurrentBattle;
         string hudLanguage;
         float shownHpWidth = -1;
 
         void RefreshScreenHud()
         {
             RefreshBattleBuffs();
+            if (shownCurrentBattle != ctx.Run.BattleNumber)
+            {
+                shownCurrentBattle = ctx.Run.BattleNumber;
+                currentBattleText.text = $"{ctx.Run.BattleNumber} / 6";
+            }
             bool languageChanged = hudLanguage != Loc.Language;
             hudLanguage = Loc.Language;
             if (shownGold != ctx.Run.Gold)

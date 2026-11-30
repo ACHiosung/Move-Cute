@@ -79,3 +79,11 @@ Hesitation|주저|Hesitation
 HesitationDesc|주저 수치 1마다 받는 피해가 5% 증가합니다. 턴이 지나도 줄어들지 않습니다.|Takes 5% more damage per stack. Does not decrease over turns.
 GunpowderKeg|화약통|Gunpowder Keg
 GunpowderKegDesc|장애물. 보드에 있는 동안 발동하는 폭탄의 기본 피해가 1 증가합니다.|Obstacle. While on the board, bombs that go off deal 1 more base damage.
+ArtBomb|예술 폭탄|Art Bomb
+ArtBombDesc|폭탄. 폭발할 때 남아 있는 다른 장애물 하나마다 피해량이 1.5배가 됩니다.|Bomb. Its explosion damage is multiplied by 1.5 for each other obstacle remaining on the board.
+Trash|휴지통|Trash
+TrashDesc|삭제된 카드가 모이는 곳입니다. 일반 드로우로는 돌아오지 않습니다.|Deleted cards go here. They do not return through normal draws.
+Draw|드로우|Draw
+DrawDesc|뽑을 카드 더미에서 카드를 손패로 가져옵니다.|Take cards from the draw pile into your hand.
+Reuse|재사용|Reuse
+ReuseDesc|같은 카드를 다시 사용해 이동과 효과를 반복합니다. 가능한 이동과 카드의 재사용 조건을 따릅니다.|Play the same card again, repeating its movement and effects according to its movement and reuse conditions.

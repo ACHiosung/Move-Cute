@@ -8,6 +8,7 @@ namespace MoveCute
         [SerializeField] Image background;
         [SerializeField] Text label;
         [SerializeField] GameObject targetFrame;
+        bool targetFrameStyled;
         public void CaptureReferences()
         {
             background = GetComponent<Image>();
@@ -21,6 +22,11 @@ namespace MoveCute
         }
         public void SetTarget(bool value)
         {
+            if (!targetFrameStyled)
+            {
+                BattleTargetFrame.Apply((RectTransform)targetFrame.transform);
+                targetFrameStyled = true;
+            }
             if (targetFrame.activeSelf != value) targetFrame.SetActive(value);
         }
     }
