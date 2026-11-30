@@ -12,6 +12,7 @@ namespace MoveCute
         [SerializeField] RectTransform bar, fill;
         [SerializeField] GameObject targetFrame;
         Text hesitationCount;
+        bool targetFrameStyled;
         readonly List<string> statusIds = new();
         readonly List<int> statusStacks = new();
         int hp = int.MinValue, bonus, maxHp;
@@ -73,6 +74,7 @@ namespace MoveCute
                 text.Append(values[i]);
             }
             hesitationCount.text = hesitation.ToString();
+            hesitationCount.transform.parent.gameObject.SetActive(hesitation > 0);
             statuses.text = text.ToString();
         }
 
@@ -85,6 +87,7 @@ namespace MoveCute
             root.pivot = new Vector2(0, 0.5f);
             root.anchoredPosition = new Vector2(12f, bar.anchoredPosition.y);
             root.sizeDelta = new Vector2(112f, 34f);
+            root.gameObject.SetActive(false);
 
             var icon = new GameObject("Icon", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
             icon.rectTransform.SetParent(root, false);
@@ -121,6 +124,11 @@ namespace MoveCute
 
         public void SetTarget(bool value)
         {
+            if (!targetFrameStyled)
+            {
+                BattleTargetFrame.Apply((RectTransform)targetFrame.transform);
+                targetFrameStyled = true;
+            }
             if (targetFrame.activeSelf != value) targetFrame.SetActive(value);
         }
 

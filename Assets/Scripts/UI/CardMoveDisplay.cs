@@ -34,7 +34,14 @@ namespace MoveCute
                 string color = offset < 0 || offset >= count ? IgnoredColorHex
                     : offset < matched ? MatchedColorHex : null;
                 if (color != null) text.Append("<color=#").Append(color).Append('>');
-                text.Append(moves[i].ToArrow());
+                text.Append(moves[i] switch
+                {
+                    Direction.Left => "⬅",
+                    Direction.Up => "⬆",
+                    Direction.Right => "➡",
+                    Direction.Down => "⬇",
+                    _ => "?",
+                });
                 if (color != null) text.Append("</color>");
             }
             return text.ToString();

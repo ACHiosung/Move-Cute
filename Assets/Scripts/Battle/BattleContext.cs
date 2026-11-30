@@ -96,6 +96,7 @@ namespace MoveCute
         public async Awaitable StartBattle()
         {
             if (Phase != BattlePhase.NotStarted) return;
+            Run.BattleNumber++;
             Phase = BattlePhase.Resolving;
             try
             {
