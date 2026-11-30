@@ -52,6 +52,9 @@ namespace MoveCute
         /// <summary>런 시드 RNG. 무작위는 UnityEngine.Random 대신 이걸 쓴다 (같은 시드 = 같은 런). 보조 함수: RandomExtensions.</summary>
         public System.Random Rng => Run.Rng;
 
+        /// <summary>이 런에서 몇 번째 전투인지 (1부터). 만들 때의 Run.BattlesWon + 1로 고정되어, 이기고 보상을 고르는 동안에도 그대로이고 같은 적과 다시 시작해도 늘지 않는다.</summary>
+        public readonly int BattleNumber;
+
         public int Energy;
         public int MaxEnergy;
         public int Turn;
@@ -69,6 +72,7 @@ namespace MoveCute
                              IBattlePresenter presenter = null, IPlayerInput input = null)
         {
             Run = run;
+            BattleNumber = run.BattlesWon + 1;
             Config = config;
             Presenter = presenter ?? new NullBattlePresenter();
             Input = input ?? new AutoPlayerInput();
@@ -96,7 +100,6 @@ namespace MoveCute
         public async Awaitable StartBattle()
         {
             if (Phase != BattlePhase.NotStarted) return;
-            Run.BattleNumber++;
             Phase = BattlePhase.Resolving;
             try
             {

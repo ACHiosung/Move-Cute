@@ -54,7 +54,7 @@ namespace MoveCute.EditorTools
                 {
                     if (GUILayout.Button(new GUIContent("새 런 시작", "덱·유물·HP를 처음부터 (덱 프리셋·모든 유물 넣기 적용)")))
                         TestingToolsPrefs.StartNewRun();
-                    if (GUILayout.Button(new GUIContent("전투 다시 시작", "지금 런(덱·유물·HP)은 그대로 두고 전투만 새로 (보드 크기·순서대로 뽑기 적용)")))
+                    if (GUILayout.Button(new GUIContent("전투 다시 시작", "지금 런(덱·유물·HP)은 그대로 두고 전투만 새로. 적은 이긴 전투 수(BattlesWon)로 정해지는 지금 차례의 적 (보드 크기·순서대로 뽑기 적용)")))
                         TestingToolsPrefs.RestartBattle();
                 }
                 if (GUILayout.Button("유물 켜기·끄기 창")) GetWindow<RelicToggleWindow>("Relic Toggle");
@@ -121,7 +121,10 @@ namespace MoveCute.EditorTools
             manager.StartBattle().Forget();
         }
 
-        /// <summary>지금 런은 그대로 두고 전투만 새로 시작한다 (보드 크기를 바꾼 뒤 바로 보기).</summary>
+        /// <summary>
+        /// 지금 런은 그대로 두고 전투만 새로 시작한다 (보드 크기를 바꾼 뒤 바로 보기).
+        /// 적은 BattleManager.StartBattle이 Run.BattlesWon으로 고르므로 지금 차례의 적과 다시 싸우고, 전투 번호도 늘지 않는다.
+        /// </summary>
         public static void RestartBattle()
         {
             var manager = PlayingManager;
