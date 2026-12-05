@@ -496,13 +496,14 @@ namespace MoveCute
             {
                 var view = Instantiate(enemyPrefab, enemies);
                 view.gameObject.SetActive(true);
-                view.onClick.AddListener(() => { if (!TryConfirmBoardTarget() && !TryPick(e)) ClickAway(); });
+                view.onClick.AddListener(() => { if (!TryPick(e)) ClickAway(); });
                 enemyViews[e] = view;
                 unitViews.Add(view, view.GetComponent<BattleEnemyView>());
                 BindEnemy(view, e);
             }
 
             LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)board.transform);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(enemies);
             playerMarker.localScale = Vector3.one;
             playerMarker.position = tiles[ctx.Player.Pos].transform.position;
             lastEmptyEnergy = ctx.Energy <= 0;

@@ -284,8 +284,6 @@ namespace MoveCute
                 view = button.GetComponent<BattleCardView>();
                 view.KeywordFont = screenFont;
                 view.KeywordName = T;
-                view.KeywordEntered = ShowKeyword;
-                view.KeywordExited = CloseKeyword;
                 cardViews.Add(button, view);
             }
             return view;
@@ -323,8 +321,7 @@ namespace MoveCute
 
         void OnCardExited(Button button)
         {
-            // Keep the displayed card available while the pointer travels to its keyword buttons.
-            EndInfoHover(button, restore: !keywordButtonsRoot.gameObject.activeSelf);
+            EndInfoHover(button);
             RefreshHandLayout();
             if (selectedCard == null) ClearPreview();
         }
@@ -335,7 +332,11 @@ namespace MoveCute
             RefreshCardView(button, card, showPlayability: false);
         }
 
-        void InspectBrowserCard(CardInstance card) => ShowCard(card);
+        void InspectBrowserCard(CardInstance card)
+        {
+            inspectedBrowserCard = card;
+            ShowCard(card);
+        }
 
         void BindRewardCard(Button button, CardInstance card)
         {

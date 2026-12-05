@@ -7,6 +7,8 @@ namespace MoveCute
 {
     public sealed class BattleEnemyView : MonoBehaviour
     {
+        const float HesitationGap = 12f;
+
         [SerializeField] Image artwork;
         [SerializeField] Text morale, statuses;
         [SerializeField] RectTransform bar, fill;
@@ -17,6 +19,15 @@ namespace MoveCute
         readonly List<int> statusStacks = new();
         int hp = int.MinValue, bonus, maxHp;
         float width = -1;
+
+        internal Vector3 BoardTargetRight
+        {
+            get
+            {
+                if (!bar) CaptureReferences();
+                return bar.TransformPoint(new Vector3(bar.rect.xMax + HesitationGap * 0.5f, bar.rect.center.y));
+            }
+        }
 
         void Awake()
         {
@@ -85,7 +96,7 @@ namespace MoveCute
             root.SetParent(transform, false);
             root.anchorMin = root.anchorMax = new Vector2(bar.anchorMax.x, (bar.anchorMin.y + bar.anchorMax.y) * 0.5f);
             root.pivot = new Vector2(0, 0.5f);
-            root.anchoredPosition = new Vector2(12f, bar.anchoredPosition.y);
+            root.anchoredPosition = new Vector2(HesitationGap, bar.anchoredPosition.y);
             root.sizeDelta = new Vector2(112f, 34f);
             root.gameObject.SetActive(false);
 

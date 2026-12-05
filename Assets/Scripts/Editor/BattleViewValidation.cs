@@ -38,6 +38,16 @@ namespace MoveCute.UIEditor
                 tile.gameObject.SetActive(true);
                 Field<System.Collections.Generic.Dictionary<Vector2Int, Button>>("tiles").Add(ctx.Player.Pos, tile);
                 Field<System.Collections.Generic.Dictionary<Button, BattleTileView>>("boardViews").Add(tile, tile.GetComponent<BattleTileView>());
+                var enemyButton = Object.Instantiate(ui.enemyPrefab, ui.enemies);
+                enemyButton.gameObject.SetActive(true);
+                var enemyView = enemyButton.GetComponent<BattleEnemyView>();
+                Field<System.Collections.Generic.Dictionary<Button, BattleEnemyView>>("unitViews").Add(enemyButton, enemyView);
+                LayoutRebuilder.ForceRebuildLayoutImmediate(ui.enemies);
+                var bar = (RectTransform)enemyButton.transform.Find("Bar");
+                enemyView.SetStatuses(new[] { new Status(StatusIds.Hesitation, 1) });
+                var hesitation = (RectTransform)enemyButton.transform.Find("Hesitation");
+                float barRightX = root.InverseTransformPoint(bar.TransformPoint(new Vector3(bar.rect.xMax, 0))).x;
+                float hesitationLeftX = root.InverseTransformPoint(hesitation.TransformPoint(new Vector3(hesitation.rect.xMin, 0))).x;
 
                 foreach (string id in new[] { "counter", "chainbomb", "detonate" })
                 {
@@ -58,8 +68,6 @@ namespace MoveCute.UIEditor
                     var left = area.InverseTransformPoint(boardFrame.TransformPoint(boardFrame.rect.min));
                     var right = area.InverseTransformPoint(boardFrame.TransformPoint(boardFrame.rect.max));
                     Check(area.rect.Contains(left) && area.rect.Contains(right), "Confirmation area must surround the complete board.");
-                    var enemyPoint = area.InverseTransformPoint(ui.enemies.TransformPoint(new Vector3(ui.enemies.rect.xMax, 0)));
-                    Check(enemyPoint.x <= area.rect.xMax, "Confirmation area must extend across the enemy region.");
                     Check(area.GetSiblingIndex() < ui.modal.GetSiblingIndex(), "Card browsers must remain above the confirmation area.");
                     var bottomEdge = (RectTransform)area.Find("Bottom");
                     float borderY = root.InverseTransformPoint(bottomEdge.TransformPoint(bottomEdge.rect.center)).y;
@@ -74,11 +82,19 @@ namespace MoveCute.UIEditor
                     var rightEdge = (RectTransform)area.Find("Right");
                     float boardLeftX = root.InverseTransformPoint(boardFrame.TransformPoint(boardFrame.rect.min)).x;
                     float boardTopY = root.InverseTransformPoint(boardFrame.TransformPoint(boardFrame.rect.max)).y;
-                    float enemyRightX = root.InverseTransformPoint(ui.enemies.TransformPoint(new Vector3(ui.enemies.rect.xMax, 0))).x;
                     Check(Mathf.Abs(boardLeftX - root.InverseTransformPoint(leftEdge.TransformPoint(leftEdge.rect.center)).x - padding) < 0.01f &&
-                        Mathf.Abs(root.InverseTransformPoint(topEdge.TransformPoint(topEdge.rect.center)).y - boardTopY - padding) < 0.01f &&
-                        Mathf.Abs(root.InverseTransformPoint(rightEdge.TransformPoint(rightEdge.rect.center)).x - enemyRightX - padding) < 0.01f,
-                        "All four sides must use the same clearance.");
+                        Mathf.Abs(root.InverseTransformPoint(topEdge.TransformPoint(topEdge.rect.center)).y - boardTopY - padding) < 0.01f,
+                        "The top, left and bottom strokes must use the same clearance.");
+                    float borderX = root.InverseTransformPoint(rightEdge.TransformPoint(rightEdge.rect.center)).x;
+                    float areaRightX = root.InverseTransformPoint(area.TransformPoint(area.rect.max)).x;
+                    Check(Mathf.Abs(borderX - (barRightX + hesitationLeftX) * 0.5f) < 0.01f &&
+                        borderX - BattleTargetFrame.Thickness * 0.5f > barRightX && areaRightX < hesitationLeftX,
+                        "The right stroke and confirmation hit area must end in the gap before hesitation.");
+                    enemyView.SetStatuses(Array.Empty<Status>());
+                    Call("RefreshBoardTarget");
+                    Check(Mathf.Abs(root.InverseTransformPoint(area.TransformPoint(area.rect.max)).x - areaRightX) < 0.01f,
+                        "Hiding hesitation must keep the right edge in place.");
+                    enemyView.SetStatuses(new[] { new Status(StatusIds.Hesitation, 1) });
                     Check(root.InverseTransformPoint(area.TransformPoint(area.rect.min)).y > cardTopY,
                         "The confirmation area must not overlap a raised card.");
                     foreach (var frame in new[] { area, (RectTransform)tile.transform.Find("TargetFrame"),
@@ -108,12 +124,11 @@ namespace MoveCute.UIEditor
                 Call("Resolve", new object[] { null });
                 Check(cancelled.GetAwaiter().GetResult() == null && !Field<RectTransform>("boardTargetArea").gameObject.activeSelf,
                     "Cancelling must clear the large confirmation frame.");
-                var enemyButton = Object.Instantiate(ui.enemyPrefab, ui.enemies);
-                enemyButton.GetComponent<BattleEnemyView>().SetTarget(true);
+                enemyView.SetTarget(true);
                 var enemyFrame = (RectTransform)enemyButton.transform.Find("Art/TargetFrame");
                 Check(Mathf.Abs(((RectTransform)enemyFrame.Find("Top")).rect.height - BattleTargetFrame.Thickness) < 0.01f,
                     "Enemy targeting must use the same outline thickness as board, card and tile targeting.");
-                Debug.Log("Board target validation passed: all SelfTile cards, midpoint clearance, no raised-card overlap, uniform original thickness, effect selection and cancel.");
+                Debug.Log("Board target validation passed: all SelfTile cards, hesitation exclusion, midpoint clearance, no raised-card overlap, uniform original thickness, effect selection and cancel.");
             }
             finally { Object.DestroyImmediate(instance); Object.DestroyImmediate(enemy); }
         }
@@ -191,7 +206,71 @@ namespace MoveCute.UIEditor
                 }
             }
             finally { Object.DestroyImmediate(go); Object.DestroyImmediate(font); }
+            ValidateKeywordAccess();
             Debug.Log("Description keyword validation passed.");
+        }
+
+        static void ValidateKeywordAccess()
+        {
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(BattleScreenSceneBuilder.PrefabPath);
+            var instance = Object.Instantiate(source);
+            var data = ScriptableObject.CreateInstance<CardData>();
+            try
+            {
+                var ui = instance.GetComponent<BattleScreenUI>();
+                const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                void Call(string method, params object[] args) => typeof(BattleScreenUI).GetMethod(method, flags).Invoke(ui, args);
+                var terms = (System.Collections.Generic.List<BattleKeywordDescription.Term>)
+                    typeof(BattleScreenUI).GetMethod("DescriptionKeywordTerms", flags).Invoke(ui, null);
+                var spans = new System.Collections.Generic.List<BattleKeywordDescription.Span>();
+                const string drawText = "Draw 1 card. 드로우. 카드를 1장 뽑습니다.";
+                Check(BattleKeywordDescription.Format(drawText, terms, spans) == drawText && spans.Count == 0,
+                    "Draw instructions must remain plain text without keyword hit regions.");
+                Call("InitializeViews");
+                Call("InitializeKeywords");
+
+                var card = CardInstance.Create(data);
+                card.Keywords.Add(new Keyword_Retain());
+                var button = Object.Instantiate(ui.cardPrefab, ui.hand);
+                button.gameObject.SetActive(true);
+                var view = button.GetComponent<BattleCardView>();
+                bool clicked = false;
+                view.Bind(card, _ => clicked = true, null, null);
+                view.Render(null, null, Color.white, Array.Empty<Direction>(), Array.Empty<Sprite>(), false, false);
+                var icon = button.transform.Find("AddedKeyword");
+                Check(icon && icon.gameObject.activeSelf && !icon.GetComponent<Image>().raycastTarget &&
+                    !icon.GetComponentInChildren<Text>().raycastTarget && !icon.GetComponent<BattleScreenPointer>() &&
+                    button.image.raycastTarget, "The added keyword must remain visible and pass pointer input to the card.");
+                button.onClick.Invoke();
+                Check(clicked, "The card must retain its click action.");
+
+                Call("ShowCard", card);
+                var links = ui.detailDescription.GetComponent<BattleKeywordDescription>();
+                var detailKeyword = ui.detailDescription.transform.parent.Find("Keywords/Keyword").GetComponent<BattleScreenPointer>();
+                var pointer = new PointerEventData(null);
+                links.KeywordEntered("Lock");
+                detailKeyword.OnPointerEnter(pointer);
+                Check(!ui.keywordPanel.gameObject.activeSelf, "Previewing a card must not enable keyword explanations.");
+                detailKeyword.OnPointerExit(pointer);
+
+                typeof(BattleScreenUI).GetField("selectedCard", flags).SetValue(ui, card);
+                links.KeywordEntered("Lock");
+                Check(ui.keywordPanel.gameObject.activeSelf, "Selecting the card must enable inline keyword explanations.");
+                links.KeywordExited();
+                detailKeyword.OnPointerEnter(pointer);
+                Check(ui.keywordPanel.gameObject.activeSelf, "Selecting the card must enable added keywords in the detail panel.");
+                detailKeyword.OnPointerExit(pointer);
+
+                ui.modal.gameObject.SetActive(true);
+                detailKeyword.OnPointerEnter(pointer);
+                Check(!ui.keywordPanel.gameObject.activeSelf, "The hand selection must not enable keywords in the browser.");
+                detailKeyword.OnPointerExit(pointer);
+                Call("InspectBrowserCard", card);
+                detailKeyword.OnPointerEnter(pointer);
+                Check(ui.keywordPanel.gameObject.activeSelf, "Clicking a browser card must enable keywords in its detail panel.");
+                detailKeyword.OnPointerExit(pointer);
+            }
+            finally { Object.DestroyImmediate(instance); Object.DestroyImmediate(data); }
         }
 
         [MenuItem("MoveCute/UI/Validate Enemy Bounds")]
