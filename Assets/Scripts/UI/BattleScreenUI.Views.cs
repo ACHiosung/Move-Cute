@@ -374,7 +374,12 @@ namespace MoveCute
         void RefreshUnit(Unit unit)
         {
             if (unit == ctx.Player) RefreshHud();
-            else if (unit is Enemy enemy) RefreshEnemy(enemyViews[enemy], enemy);
+            else if (unit is Enemy enemy)
+            {
+                var button = enemyViews[enemy];
+                RefreshEnemy(button, enemy);
+                if (ReferenceEquals(hoveredInfoOwner, button) && openKeyword == null) hoveredInfoDisplay?.Invoke();
+            }
             else if (unit is Obstacle obstacle) RefreshTile(obstacle.Pos);
         }
     }

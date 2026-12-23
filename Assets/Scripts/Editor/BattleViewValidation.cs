@@ -441,6 +441,114 @@ namespace MoveCute.UIEditor
             return battle;
         }
 
+        [MenuItem("MoveCute/UI/Validate Enemy Statuses")]
+        public static void ValidateEnemyStatuses()
+        {
+            var data = ScriptableObject.CreateInstance<GravekeeperData>();
+            var whipData = ScriptableObject.CreateInstance<HesitationCountRelicData>();
+            bool originalMoraleOption = BattleTestOptions.InfiniteEnemyMorale;
+            bool originalHpOption = BattleTestOptions.InfinitePlayerHp;
+            try
+            {
+                BattleTestOptions.InfiniteEnemyMorale = false;
+                BattleTestOptions.InfinitePlayerHp = false;
+                data.startMorale = 100;
+                data.prayMorale = 0;
+                data.curseTiles = 0;
+                var run = new RunState(123);
+                var whip = (HesitationCountRelic)whipData.CreateRelic();
+                run.Relics.Add(whip);
+                var ctx = new BattleContext(run, new BattleConfig { turnLimit = 5 }, new[] { data, data, data });
+                ctx.StartBattle().GetAwaiter().GetResult();
+                var first = ctx.Enemies[0];
+                var second = ctx.Enemies[1];
+                var third = ctx.Enemies[2];
+                var immunity = new PainImmunityEffect();
+                immunity.Execute(ctx, new EffectSource(first), EffectTarget.None).GetAwaiter().GetResult();
+                immunity.Execute(ctx, new EffectSource(first), EffectTarget.None).GetAwaiter().GetResult();
+                Check(ctx.GetStatusStacks(first, StatusIds.PainImmunity) == 1, "Pain immunity must not stack.");
+                ctx.DealDamage(EffectSource.System, first, 5).GetAwaiter().GetResult();
+                ctx.DealDamage(EffectSource.System, second, 5).GetAwaiter().GetResult();
+                Check(first.Hp == 96 && second.Hp == 95, "Pain immunity must restore one morale per hit only to its holder.");
+                immunity.Execute(ctx, new EffectSource(third), EffectTarget.None).GetAwaiter().GetResult();
+                ctx.DealDamage(EffectSource.System, third, 100).GetAwaiter().GetResult();
+                Check(third.Hp == 0, "Pain immunity must not restore depleted morale.");
+
+                var tension = new TensionEffect { stacks = 2 };
+                tension.Execute(ctx, new EffectSource(second), EffectTarget.None).GetAwaiter().GetResult();
+                new TensionEffect().Execute(ctx, new EffectSource(second), EffectTarget.None).GetAwaiter().GetResult();
+                ctx.AddStatus(EffectSource.System, ctx.Player, StatusIds.Demotivation, 1).GetAwaiter().GetResult();
+                ctx.AddStatus(EffectSource.System, ctx.Player, StatusIds.HesitationBoost, 1).GetAwaiter().GetResult();
+                Check(ctx.GetStatusStacks(ctx.Player, StatusIds.Tension) == 3 &&
+                    ctx.GetStatusStacks(ctx.Player, StatusIds.Hesitation) == 0, "Tension stacks and activates at turn start.");
+                ctx.Events.TurnEnd.Add(() => ctx.DealDamage(EffectSource.System, first, 5));
+                ctx.EndTurn().GetAwaiter().GetResult();
+                Check(first.Hp == 92 && second.Hp == 95 && ctx.GetStatusStacks(first, StatusIds.PainImmunity) == 0,
+                    "Pain immunity must last through end-turn damage and then expire.");
+                Check(ctx.GetStatusStacks(ctx.Player, StatusIds.Hesitation) == 3 &&
+                    ctx.GetStatusStacks(first, StatusIds.Hesitation) == 3 &&
+                    ctx.GetStatusStacks(second, StatusIds.Hesitation) == 3 &&
+                    ctx.GetStatusStacks(third, StatusIds.Hesitation) == 0 && whip.Counter == 0,
+                    "Tension applies once to the player and each remaining enemy without triggering player reactions.");
+                Check(ctx.CalculateDamage(EffectSource.System, ctx.Player, 100) == 115 &&
+                    ctx.CalculateDamage(EffectSource.System, first, 100) == 118,
+                    "Hesitation increases player damage without the player's enemy-only boost.");
+                ctx.DamagePlayer(EffectSource.System, 20).GetAwaiter().GetResult();
+                Check(ctx.Player.Hp == run.MaxHp - 23, "Hesitation must affect actual player damage.");
+                ctx.DealDamage(EffectSource.System, second, 100).GetAwaiter().GetResult();
+                ctx.EndTurn().GetAwaiter().GetResult();
+                Check(ctx.GetStatusStacks(ctx.Player, StatusIds.Tension) == 3 &&
+                    ctx.GetStatusStacks(ctx.Player, StatusIds.Hesitation) == 6 &&
+                    ctx.GetStatusStacks(first, StatusIds.Hesitation) == 6 &&
+                    ctx.GetStatusStacks(second, StatusIds.Hesitation) == 3,
+                    "Tension persists after its source has zero morale.");
+                int before = first.Hp;
+                ctx.AddStatus(EffectSource.System, first, StatusIds.Hesitation, 1).GetAwaiter().GetResult();
+                Check(whip.Counter == 1 && first.Hp < before, "Other hesitation sources must still trigger player reactions.");
+                ValidateEnemyStatusDisplay(ctx, first);
+                Debug.Log("Enemy status validation passed: pain immunity, turn expiry, tension, player hesitation and existing reactions.");
+            }
+            finally
+            {
+                BattleTestOptions.InfiniteEnemyMorale = originalMoraleOption;
+                BattleTestOptions.InfinitePlayerHp = originalHpOption;
+                Object.DestroyImmediate(data);
+                Object.DestroyImmediate(whipData);
+            }
+        }
+
+        static void ValidateEnemyStatusDisplay(BattleContext ctx, Enemy enemy)
+        {
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(BattleScreenSceneBuilder.PrefabPath);
+            var instance = Object.Instantiate(source);
+            try
+            {
+                var ui = instance.GetComponent<BattleScreenUI>();
+                const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                typeof(BattleScreenUI).GetMethod("InitializeViews", flags).Invoke(ui, null);
+                typeof(BattleScreenUI).GetField("ctx", flags).SetValue(ui, ctx);
+                typeof(BattleScreenUI).GetMethod("RefreshBattleBuffs", flags).Invoke(ui, null);
+                var buffs = instance.transform.Find("BattleBuffs");
+                Check(buffs.Find("Tension").gameObject.activeSelf &&
+                    buffs.Find("Tension/Stacks").GetComponent<Text>().text == "3" &&
+                    buffs.Find("Hesitation").gameObject.activeSelf &&
+                    buffs.Find("Hesitation/Stacks").GetComponent<Text>().text == "6",
+                    "Player tension and hesitation must show separate stack counts.");
+
+                var button = Object.Instantiate(ui.enemyPrefab, ui.enemies);
+                button.gameObject.SetActive(true);
+                var view = button.GetComponent<BattleEnemyView>();
+                ctx.AddStatus(EffectSource.System, enemy, StatusIds.PainImmunity, 1).GetAwaiter().GetResult();
+                view.SetStatuses(enemy.Statuses);
+                var statuses = button.transform.Find("Statuses").GetComponent<Text>();
+                Check(statuses.text.Contains(Loc.Get("status.painimmunity.name")), "Pain immunity must appear in the enemy status display.");
+                ctx.RemoveStatus(enemy, StatusIds.PainImmunity).GetAwaiter().GetResult();
+                view.SetStatuses(enemy.Statuses);
+                Check(!statuses.text.Contains(Loc.Get("status.painimmunity.name")), "Removing pain immunity must clear its display.");
+            }
+            finally { Object.DestroyImmediate(instance); }
+        }
+
         static RectTransform Rect(string name, Transform parent, float width, float height)
         {
             var rt = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();

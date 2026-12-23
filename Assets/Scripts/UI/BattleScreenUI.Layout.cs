@@ -422,8 +422,11 @@ namespace MoveCute
             BindTooltip(button, () =>
             {
                 int index = Array.IndexOf(enemyDescriptionIds, enemy.Data.id);
-                return (index >= 0 && index < enemyDescriptions.Length
-                    ? enemyDescriptions[index] : T("enemyHelp"));
+                string description = index >= 0 && index < enemyDescriptions.Length
+                    ? enemyDescriptions[index] : T("enemyHelp");
+                if (ctx.GetStatusStacks(enemy, StatusIds.PainImmunity) > 0)
+                    description += "\n\n" + Loc.Get("status.painimmunity.name") + "\n" + T("PainImmunityBuffDesc");
+                return description;
             }, () => enemy.DisplayName);
         }
 
@@ -550,6 +553,8 @@ namespace MoveCute
             GainEnergyEffect e => $"{T("energy")} +{e.amount}",
             DrawCardsEffect e => $"{T("draw")} +{e.count}",
             AddStatusEffect e => $"{e.statusId} +{e.stacks}",
+            PainImmunityEffect => Loc.Get("status.painimmunity.name"),
+            TensionEffect e => $"{Loc.Get("status.tension.name")} +{e.stacks}",
             _ => effect?.GetType().Name.Replace("Effect", "") ?? ""
         };
 

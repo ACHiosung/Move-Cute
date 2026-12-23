@@ -28,13 +28,45 @@ namespace MoveCute
         public async Awaitable AddStatus(EffectSource src, Unit target, string statusId, int stacks)
         {
             if (IsOver || target == null) return;
-            if (statusId == StatusIds.Hesitation && target is not Enemy) return;   // 주저는 적에게만 (장애물·플레이어 불가)
+            if (statusId == StatusIds.Hesitation && target is not Enemy && target != Player) return;
+            if (statusId == StatusIds.PainImmunity && (target is not Enemy || stacks <= 0)) return;
+            if (statusId == StatusIds.Tension && (target != Player || stacks <= 0)) return;
             var s = target.Statuses.Find(x => x.Id == statusId);
+            if (statusId == StatusIds.PainImmunity)
+            {
+                if (s != null) return;   // 무통증은 중첩되지 않는다.
+                stacks = 1;
+            }
             if (s != null) s.Stacks += stacks;
             else target.Statuses.Add(new Status(statusId, stacks));
             Log($"{target}에게 {statusId} {stacks} 부여");
             await Presenter.StatusAdded(target, statusId, stacks);
             await AfterStatusAdded(src, target, statusId, stacks);
+        }
+
+        public async Awaitable RemoveStatus(Unit target, string statusId)
+        {
+            if (target == null || target.Statuses.RemoveAll(s => s.Id == statusId) == 0) return;
+            Log($"{target}: {statusId} 사라짐");
+            await Presenter.StatusRemoved(target, statusId);
+        }
+
+        async Awaitable RecoverFromPainImmunity(Unit target, int amount)
+        {
+            if (target is not Enemy enemy || enemy.Hp <= 0 || amount <= 0 || BattleTestOptions.InfiniteEnemyMorale) return;
+            var status = enemy.Statuses.Find(s => s.Id == StatusIds.PainImmunity && s.Stacks > 0);
+            if (status != null) await ChangeMorale(new EffectSource(status), enemy, 1);
+        }
+
+        async Awaitable ApplyTension()
+        {
+            var status = Player.Statuses.Find(s => s.Id == StatusIds.Tension && s.Stacks > 0);
+            if (IsOver || status == null) return;
+            var src = new EffectSource(status);
+            int stacks = status.Stacks;
+            await AddStatus(src, Player, StatusIds.Hesitation, stacks);
+            foreach (var enemy in Enemies.Where(e => e.Hp > 0).ToList())
+                await AddStatus(src, enemy, StatusIds.Hesitation, stacks);
         }
 
         /// <summary>피해량 보정 (주저, 유물 등). 계산만 하므로 동기. 정수 피해를 CalculateDamage로 넘긴다.</summary>
@@ -152,7 +184,10 @@ namespace MoveCute
             foreach (var s in target.Statuses)
             {
                 if (s.Stacks <= 0) continue;
-                if (s.Id == StatusIds.Hesitation) multiplier *= HesitationMultiplier(s.Stacks);
+                if (s.Id == StatusIds.Hesitation)
+                    multiplier *= target is PlayerUnit
+                        ? 1m + s.Stacks * HesitationPercentPerStack / 100m
+                        : HesitationMultiplier(s.Stacks);
             }
             return multiplier;
         }
@@ -190,7 +225,8 @@ namespace MoveCute
         async Awaitable AfterStatusAdded(EffectSource src, Unit target, string statusId, int stacks)
         {
             if (IsOver || stacks <= 0) return;
-            if (statusId == StatusIds.Hesitation && target is Enemy)
+            // 긴장감으로 부여한 주저는 적의 기믹이므로 플레이어의 의욕 상실과 채찍을 발동하지 않는다.
+            if (statusId == StatusIds.Hesitation && target is Enemy && src.Owner is not Status { Id: StatusIds.Tension })
             {
                 int demotivation = GetStatusStacks(Player, StatusIds.Demotivation);
                 if (demotivation > 0)

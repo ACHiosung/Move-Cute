@@ -114,6 +114,8 @@ namespace MoveCute
 
                 foreach (var relic in Run.Relics) relic.Bind(this);
                 foreach (var enemy in Enemies) enemy.Bind(this);
+                Events.Damaged.Add(RecoverFromPainImmunity);
+                Events.TurnStart.Add(ApplyTension);
 
                 Log($"전투 시작: 보드 {Board.Size}x{Board.Size}, 적 {string.Join(", ", Enemies)}");
                 await Presenter.BattleStarted(this);
@@ -296,6 +298,8 @@ namespace MoveCute
                 // Finish all end-turn reactions before deciding whether a new turn is needed.
                 await Presenter.TurnEnded(Turn);
                 await Events.TurnEnd.Raise();
+                foreach (var enemy in Enemies)
+                    await RemoveStatus(enemy, StatusIds.PainImmunity);
                 if (IsOver) return;
 
                 if (Enemies.All(e => e.Hp <= 0))

@@ -15,6 +15,7 @@ namespace MoveCute
         [SerializeField] GameObject targetFrame;
         Text hesitationCount;
         bool targetFrameStyled;
+        string statusLanguage;
         readonly List<string> statusIds = new();
         readonly List<int> statusStacks = new();
         int hp = int.MinValue, bonus, maxHp;
@@ -65,11 +66,12 @@ namespace MoveCute
         public void SetStatuses(IReadOnlyList<Status> values)
         {
             if (!hesitationCount) CreateHesitationDisplay();
-            bool changed = values.Count != statusIds.Count;
+            bool changed = values.Count != statusIds.Count || statusLanguage != Loc.Language;
             if (!changed)
                 for (int i = 0; i < values.Count; i++)
                     if (values[i].Id != statusIds[i] || values[i].Stacks != statusStacks[i]) { changed = true; break; }
             if (!changed) return;
+            statusLanguage = Loc.Language;
             statusIds.Clear(); statusStacks.Clear();
             var text = new StringBuilder();
             int hesitation = 0;
@@ -81,8 +83,11 @@ namespace MoveCute
                     hesitation += values[i].Stacks;
                     continue;
                 }
+                if (values[i].Id == StatusIds.PainImmunity && values[i].Stacks <= 0) continue;
                 if (text.Length > 0) text.Append(" · ");
-                text.Append(values[i]);
+                if (values[i].Id == StatusIds.PainImmunity)
+                    text.Append(Loc.Get("status.painimmunity.name"));
+                else text.Append(values[i]);
             }
             hesitationCount.text = hesitation.ToString();
             hesitationCount.transform.parent.gameObject.SetActive(hesitation > 0);

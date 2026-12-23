@@ -86,6 +86,8 @@ obstacle.gunpowderkeg.name,화약통,Gunpowder Keg
 status.hesitation.name,주저,Hesitation
 status.movecute.name,MOVE CUTE,MOVE CUTE
 status.demotivation.name,의욕 상실,Demotivation
+status.painimmunity.name,무통증,Pain Immunity
+status.tension.name,긴장감,Tension
 # 폭탄·주저 카드와 유물 추가 (서재호),,
 card.artbomb.name,예술은 폭발이다,Art Is an Explosion
 card.artbomb.desc,무작위 빈 타일에 예술 폭탄을 설치합니다.,Place an Art Bomb on a random empty tile.
