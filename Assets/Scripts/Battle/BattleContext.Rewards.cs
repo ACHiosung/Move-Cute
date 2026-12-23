@@ -10,7 +10,11 @@ namespace MoveCute
         [Min(0)] public int gold = 10;
         [Tooltip("HP 회복 보상 = 이 전투에서 적 사기를 깎은 양(피해 누적)의 이 비율(%), 소수점 내림. 최대 HP를 넘으면 최대 HP도 늘어남")]
         [Min(0)] public int healingPercentOfMorale = 10;
-        [Tooltip("Empty uses the run deck's card types. A configured pool is independent of the UI.")]
+        [Tooltip("이긴 전투마다 주는 유물 수. 클릭 한 번에 모두 받고, 이미 가진 유물은 나오지 않는다")]
+        [Min(0)] public int relicCount = 2;
+        [Tooltip("켜면 후보 목록(RewardCatalog)에서 10장을 보여 주고 0~3장을 고른다. 끄면 예전 방식: cardPool에서 3장 중 1장")]
+        public bool pickFromTen = true;
+        [Tooltip("pickFromTen을 껐을 때만 쓴다. Empty uses the run deck's card types. A configured pool is independent of the UI.")]
         public List<CardData> cardPool = new();
     }
 
@@ -19,17 +23,29 @@ namespace MoveCute
         public int Gold { get; }
         public int Healing { get; }
         public IReadOnlyList<CardData> Cards { get; }
+        /// <summary>카드를 몇 장까지 고를 수 있는지. 예전 방식(3장 중 1장)은 1.</summary>
+        public int MaxCardPicks { get; }
+        /// <summary>10장 중 0~3장을 골라 한 번에 확정하는 방식인지 (ClaimRewardCards).</summary>
+        public bool PicksMany => MaxCardPicks > 1;
+        /// <summary>한 번에 모두 받는 유물. 줄 유물이 없으면 비어 있다.</summary>
+        public IReadOnlyList<RelicData> Relics { get; }
         public bool GoldClaimed { get; internal set; }
         public bool HealingClaimed { get; internal set; }
         public bool CardResolved { get; internal set; }
+        public bool RelicsClaimed { get; internal set; }
         public bool Closed { get; internal set; }
-        public bool HasRemaining => !GoldClaimed || !HealingClaimed || !CardResolved;
+        public bool HasRemaining => !GoldClaimed || !HealingClaimed || !CardResolved || !RelicsClaimed;
 
-        internal BattleRewards(int gold, int healing, List<CardData> cards)
+        internal BattleRewards(int gold, int healing, List<CardData> cards, int maxCardPicks, List<RelicData> relics)
         {
             Gold = Mathf.Max(0, gold);
             Healing = Mathf.Max(0, healing);
             Cards = cards.AsReadOnly();
+            MaxCardPicks = maxCardPicks;
+            Relics = relics.AsReadOnly();
+            // 줄 것이 없는 항목은 이미 받은 것으로 둔다. 보상 목록은 받은 항목을 숨기므로 "HP 회복 +0" 같은 줄이 나오지 않는다
+            HealingClaimed = Healing == 0;
+            RelicsClaimed = relics.Count == 0;
             CardResolved = cards.Count == 0;
         }
     }
@@ -42,19 +58,35 @@ namespace MoveCute
         Awaitable PrepareConfiguredRewards()
         {
             var policy = Config.rewards ?? new BattleRewardPolicy();
+            int healing = MoraleDealt * policy.healingPercentOfMorale / 100;
+            var catalog = RewardCatalog.Load();
+            if (catalog == null)
+                Debug.LogWarning("보상 후보 목록(Resources/RewardCatalog)이 없습니다. 유물 없이 예전 카드 보상을 씁니다. 메뉴 MoveCute > Rewards > 후보 목록 채우기");
+            var relics = catalog != null ? DrawRewardRelics(catalog.relics, policy.relicCount) : new List<RelicData>();
+            if (policy.pickFromTen && catalog != null)
+            {
+                if (Phase == BattlePhase.Won && Rewards == null)
+                    Rewards = new BattleRewards(policy.gold, RewardHealingWithRelics(healing),
+                        DrawRewardCards(catalog.cards, BattleNumber), MaxRewardCardPicks, relics);
+                return AwaitableUtil.Completed();
+            }
             IEnumerable<CardData> pool = policy.cardPool != null && policy.cardPool.Count > 0
                 ? policy.cardPool : Run.Deck.Select(card => card.Data);
-            return PrepareRewards(pool, policy.gold, MoraleDealt * policy.healingPercentOfMorale / 100);
+            return PrepareRewards(pool, policy.gold, healing, relics);
         }
 
+        // 유물 없는 기존 계약 함수. 이름과 인자는 그대로 둔다
+        public Awaitable PrepareRewards(IEnumerable<CardData> pool, int gold = 10, int healing = 2) =>
+            PrepareRewards(pool, gold, healing, new List<RelicData>());
+
         // Generated once per battle. Reopening the chest never rerolls candidates.
-        public Awaitable PrepareRewards(IEnumerable<CardData> pool, int gold = 10, int healing = 2)
+        Awaitable PrepareRewards(IEnumerable<CardData> pool, int gold, int healing, List<RelicData> relics)
         {
             if (Phase == BattlePhase.Won && Rewards == null)
             {
                 var candidates = pool.Where(c => c != null).Distinct().ToList();
                 Rng.Shuffle(candidates);
-                Rewards = new BattleRewards(gold, RewardHealingWithRelics(healing), candidates.Take(3).ToList());
+                Rewards = new BattleRewards(gold, RewardHealingWithRelics(healing), candidates.Take(3).ToList(), 1, relics);
             }
             return AwaitableUtil.Completed();
         }
@@ -124,6 +156,71 @@ namespace MoveCute
         {
             if (CanClaimReward) Rewards.Closed = true;
             return AwaitableUtil.Completed();
+        }
+
+        // ════════════════════ 카드 10장 중 0~3장 · 유물 ════════════════════
+
+        /// <summary>카드 보상 10장에서 고를 수 있는 최대 장수.</summary>
+        public const int MaxRewardCardPicks = 3;
+
+        /// <summary>
+        /// 카드 보상 10장의 자리별 희귀도 (기획서 15장). 1번째: 1·3번째 전투는 고급, 그 밖에는 희귀. 2~4번째: 고급. 5~10번째: 일반.
+        /// </summary>
+        static IEnumerable<Rarity> RewardCardRarities(int battleNumber)
+        {
+            yield return battleNumber is 1 or 3 ? Rarity.Uncommon : Rarity.Rare;
+            for (int i = 0; i < 3; i++) yield return Rarity.Uncommon;
+            for (int i = 0; i < 6; i++) yield return Rarity.Common;
+        }
+
+        /// <summary>
+        /// 자리별 희귀도에 맞춰 겹치지 않게 뽑는다. 기본 카드는 나오지 않는다.
+        /// 그 희귀도의 카드가 모자라면 낮은 희귀도부터, 그것도 없으면 높은 희귀도로 채운다.
+        /// </summary>
+        List<CardData> DrawRewardCards(IEnumerable<CardData> pool, int battleNumber)
+        {
+            var left = pool.Where(card => card != null && card.rarity != Rarity.Basic).Distinct().ToList();
+            var drawn = new List<CardData>();
+            foreach (var rarity in RewardCardRarities(battleNumber))
+            {
+                if (left.Count == 0) break;
+                var best = left.Select(card => card.rarity).Distinct()
+                    .OrderBy(r => r <= rarity ? rarity - r : 100 + (r - rarity)).First();
+                if (best != rarity) Debug.LogWarning($"카드 보상: {rarity} 카드가 모자라 {best}(으)로 채웁니다.");
+                var card = Rng.Pick(left.Where(c => c.rarity == best).ToList());
+                left.Remove(card);
+                drawn.Add(card);
+            }
+            return drawn;
+        }
+
+        /// <summary>아직 가지지 않은 유물에서 count개까지 무작위로 뽑는다 (희귀도 구분 없음).</summary>
+        List<RelicData> DrawRewardRelics(IEnumerable<RelicData> pool, int count)
+        {
+            var owned = new HashSet<RelicData>(Run.Relics.Select(relic => relic.Data));
+            var candidates = pool.Where(relic => relic != null && !owned.Contains(relic)).Distinct().ToList();
+            Rng.Shuffle(candidates);
+            return candidates.Take(count).ToList();
+        }
+
+        /// <summary>고른 카드(0~MaxCardPicks장)를 덱에 넣고 카드 보상을 끝낸다. 후보에 없거나 겹치거나 너무 많으면 false.</summary>
+        public Awaitable<bool> ClaimRewardCards(IReadOnlyList<CardData> picks)
+        {
+            if (!CanClaimReward || Rewards.CardResolved || picks == null || picks.Count > Rewards.MaxCardPicks
+                || picks.Distinct().Count() != picks.Count || picks.Any(card => !Rewards.Cards.Contains(card)))
+                return AwaitableUtil.FromResult(false);
+            Rewards.CardResolved = true;
+            foreach (var card in picks) Run.Deck.Add(CardInstance.Create(card));
+            return AwaitableUtil.FromResult(true);
+        }
+
+        /// <summary>유물 보상을 모두 받는다. 다음 전투부터 Bind되어 발동한다.</summary>
+        public Awaitable<bool> ClaimRewardRelics()
+        {
+            if (!CanClaimReward || Rewards.RelicsClaimed) return AwaitableUtil.FromResult(false);
+            Rewards.RelicsClaimed = true;
+            foreach (var data in Rewards.Relics) Run.Relics.Add(data.CreateRelic());
+            return AwaitableUtil.FromResult(true);
         }
     }
 }
