@@ -19,7 +19,6 @@ namespace MoveCute
     ///   2. 상태(사기, 턴 수)에 따라 행동이 바뀐다
     ///   3. 무작위 선택은 ctx.Rng (시드 RNG → 같은 시드면 같은 예고. UnityEngine.Random 금지)
     ///   4. 예고는 IntentData로 만들어 돌려주기만 한다 → UI 공개·타일 배치·턴 종료 실행은 Enemy 기본 구현이 처리
-    ///      (이번 턴에 예고하고 다음 턴에 적용한다. 그래서 "기도" 칸은 예고할 때 플레이어가 서 있던 칸이다)
     ///   5. 효과는 그때그때 new로 만들고, 숫자는 Data에서 가져온다
     /// </summary>
     [CreateAssetMenu(menuName = "MoveCute/Enemy/Gravekeeper", fileName = "Enemy_Gravekeeper")]

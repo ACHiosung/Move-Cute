@@ -243,7 +243,6 @@ namespace MoveCute
         public Awaitable IntentDeclared(Enemy enemy)
         {
             RefreshEnemy(enemyViews[enemy], enemy);
-            foreach (var pos in tiles.Keys) RefreshTile(pos);   // 다음 턴 예고 원
             RefreshInspectedTileInfo();
             return Punch(ViewOf(enemy), 0.15f);
         }
@@ -556,34 +555,10 @@ namespace MoveCute
 
             var lines = new List<string>();
             if (tile.Occupant != null) lines.Add($"{tile.Occupant} {tile.Occupant.Hp}");
-            foreach (var te in tile.Effects)
-                lines.Add($"{TriggerName(te.Trigger)}\n{string.Join(" / ", te.Effects.Select(DescribeEffect))}");
+            if (showTileEffectText)   // 지금은 꺼 둠 (인스펙터에서 켤 수 있음). 효과 설명은 타일을 눌러 왼쪽 패널에서 본다
+                foreach (var te in tile.Effects)
+                    lines.Add($"{TriggerName(te.Trigger)}\n{string.Join(" / ", te.Effects.Select(DescribeEffect))}");
             boardViews[view].Render(color, string.Join("\n", lines));
-            boardViews[view].SetIntentMarks(IntentColors(pos));
-        }
-
-        readonly List<Color> intentColors = new();
-
-        /// <summary>이 칸에 걸린 다음 턴 예고의 발동 조건 색 (중복 없이). 전투가 끝났으면 비운다.</summary>
-        List<Color> IntentColors(Vector2Int pos)
-        {
-            intentColors.Clear();
-            if (ctx.IsOver) return intentColors;
-            foreach (var (trigger, _) in NextIntentsAt(pos))
-            {
-                var color = TriggerColor(trigger);
-                if (!intentColors.Contains(color)) intentColors.Add(color);
-            }
-            return intentColors;
-        }
-
-        /// <summary>이 칸에 걸린 모든 적의 다음 턴 예고 (발동 조건, 효과).</summary>
-        IEnumerable<(TileTrigger trigger, List<Effect> effects)> NextIntentsAt(Vector2Int pos)
-        {
-            foreach (var enemy in ctx.Enemies)
-                if (enemy.NextIntent != null)
-                    foreach (var p in enemy.NextIntent.tileEffects)
-                        if (p.pos == pos) yield return (p.trigger, p.effects);
         }
 
         void RefreshCard(CardInstance card)

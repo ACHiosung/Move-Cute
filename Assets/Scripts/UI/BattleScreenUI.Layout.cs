@@ -19,6 +19,8 @@ namespace MoveCute
         public Button energyButton;
         public Text detailName, detailMeta, detailMoves, detailDescription, helpText, keywordText;
         public Image detailArt;
+        [Tooltip("타일 위에 타일 효과 글자(턴 종료 / 무통증 +1 등)를 쓸지. 지금은 끔: 설명은 타일을 눌러 왼쪽 패널에서 본다. 장애물 이름·HP와 타일 색은 그대로")]
+        public bool showTileEffectText;
         public RectTransform keywordPanel;
         public Text modalTitle;
         public ScrollRect cardBrowserScroll;
@@ -436,7 +438,7 @@ namespace MoveCute
         }
 
         /// <summary>
-        /// 타일 클릭 (대상 지정·순간이동 중이 아닐 때): 그 칸의 타일 효과·예고 설명을 왼쪽 패널에 띄운다.
+        /// 타일 클릭 (대상 지정·순간이동 중이 아닐 때): 그 칸의 타일 효과 설명을 왼쪽 패널에 띄운다.
         /// 같은 칸을 다시 누르거나, 보여 줄 게 없는 칸이면 닫는다. 빈 곳 클릭·우클릭·ESC로도 닫힌다 (ClearSelection).
         /// </summary>
         void InspectTile(Vector2Int pos)
@@ -447,41 +449,32 @@ namespace MoveCute
         }
 
         /// <summary>
-        /// 칸 설명: 이번 턴에 걸린 타일 효과와 다음 턴 예고를 "발동 조건(색) + 효과" 문장으로, 끝에 상태 용어 설명.
+        /// 칸 설명: 이번 턴에 걸린 타일 효과를 "발동 조건(색) + 효과" 문장으로, 끝에 상태 용어 설명.
         /// 보여 줄 게 없으면 false.
         /// </summary>
         bool ShowTileInfo(Vector2Int pos)
         {
             if (ctx == null || ctx.IsOver) return false;
             var tile = ctx.Board.Get(pos);
-            var now = tile.Effects.Select(te => (te.Trigger, te.Effects)).ToList();
-            var next = NextIntentsAt(pos).ToList();
-            if (now.Count == 0 && next.Count == 0) return false;
+            if (tile.Effects.Count == 0) return false;
 
             var text = new StringBuilder();
             var glossary = new List<string>();
-            void Section(string title, List<(TileTrigger trigger, List<Effect> effects)> entries)
+            foreach (var te in tile.Effects)
             {
-                if (entries.Count == 0) return;
                 if (text.Length > 0) text.Append("\n\n");
-                text.Append($"<b>{title}</b>");
-                foreach (var (trigger, effects) in entries)
-                {
-                    text.Append($"\n<color=#{ColorUtility.ToHtmlStringRGB(TriggerColor(trigger))}>{EffectText.Trigger(trigger)}</color>");
-                    text.Append($"\n{EffectText.Describe(effects)}");
-                    foreach (var line in effects.Select(EffectText.StatusGlossary))
-                        if (line != null && !glossary.Contains(line)) glossary.Add(line);
-                }
+                text.Append($"<color=#{ColorUtility.ToHtmlStringRGB(TriggerColor(te.Trigger))}>{EffectText.Trigger(te.Trigger)}</color>");
+                text.Append($"\n{EffectText.Describe(te.Effects)}");
+                foreach (var line in te.Effects.Select(EffectText.StatusGlossary))
+                    if (line != null && !glossary.Contains(line)) glossary.Add(line);
             }
-            Section(T("intentNow"), now);
-            Section(T("intentNext"), next);
             foreach (var line in glossary) text.Append($"\n\n{line}");
 
             ShowInformation(T("intent"), text.ToString());
             return true;
         }
 
-        /// <summary>눌러 둔 칸의 타일 효과·예고가 바뀌면 설명을 다시 그린다 (턴 시작 등).</summary>
+        /// <summary>눌러 둔 칸의 타일 효과가 바뀌면 설명을 다시 그린다 (턴 시작 등).</summary>
         void RefreshInspectedTileInfo()
         {
             if (inspectedTile.HasValue && hoveredInfoDisplay == null) RestorePanel();
@@ -550,12 +543,12 @@ namespace MoveCute
             RefreshEnergyStrip();
             if (languageChanged) endTurnLabel.text = T("turnEnd");
             // 첫 턴 전(Turn 0, 빙고판으로 시작 칸을 고르는 동안)에도 제한 턴을 넘겨 보이지 않게 자른다
-            int turns = ctx.IsOver ? 0 : Mathf.Clamp(ctx.Config.turnLimit - ctx.Turn + 1, 0, ctx.Config.turnLimit);
+            int turns = ctx.IsOver ? 0 : Mathf.Clamp(ctx.TurnLimit - ctx.Turn + 1, 0, ctx.TurnLimit);
             if (BattleTestOptions.InfiniteTurns) turns = -1;   // [TestingTools] 턴 수 무한
-            if (shownTurns != turns || shownTurnLimit != ctx.Config.turnLimit)
+            if (shownTurns != turns || shownTurnLimit != ctx.TurnLimit)
             {
-                shownTurns = turns; shownTurnLimit = ctx.Config.turnLimit;
-                turnsText.text = $"{turns} / {ctx.Config.turnLimit}";
+                shownTurns = turns; shownTurnLimit = ctx.TurnLimit;
+                turnsText.text = $"{turns} / {ctx.TurnLimit}";
             }
             if (turns < 0) turnsText.text = "∞";   // [TestingTools] 턴 수 무한
             if (shownDraw != ctx.Piles.Draw.Count || languageChanged)

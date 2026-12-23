@@ -17,10 +17,7 @@ namespace MoveCute
         /// <summary>전투 시작. 이후 화면 갱신에 쓸 ctx를 여기서 받아 둔다.</summary>
         Awaitable BattleStarted(BattleContext ctx) => AwaitableUtil.Completed();
         Awaitable TurnStarted(int turn) => AwaitableUtil.Completed();
-        /// <summary>
-        /// 턴 시작에 적의 행동이 바뀐 뒤. 지난 턴 예고가 이번 턴 행동(enemy.ActiveIntent)으로 타일에 이미 배치되었고,
-        /// 다음 턴 예고(enemy.NextIntent)가 새로 정해졌다. 예고는 타일 효과가 아니므로 UI가 NextIntent를 읽어 따로 그린다.
-        /// </summary>
+        /// <summary>적의 이번 턴 예고 공개 (enemy.CurrentIntent, 타일 효과는 이미 배치됨).</summary>
         Awaitable IntentDeclared(Enemy enemy) => AwaitableUtil.Completed();
         Awaitable TurnEnded(int turn) => AwaitableUtil.Completed();
         Awaitable BattleEnded(bool won) => AwaitableUtil.Completed();

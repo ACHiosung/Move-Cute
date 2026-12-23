@@ -167,7 +167,7 @@ protected override IntentData PlanIntent(BattleContext ctx)
     return intent;
 }
 ```
-- `PlanIntent`는 턴 N 시작에 **다음 턴 예고**를 정한다. 턴 N 동안 공개되고(`Enemy.NextIntent`, 화면: 타일 오른쪽 위 작은 원. 타일을 누르면 왼쪽 패널에 이번 턴 효과·다음 턴 예고 설명, 빈 곳 클릭·우클릭·ESC로 닫힘), 턴 N+1 시작에 그대로 적용된다(`Enemy.ActiveIntent`: 타일 효과 배치, 턴 종료 행동은 턴 N+1이 끝날 때 실행). 그래서 첫 턴에는 적용할 행동이 없고, 마지막 턴(`ctx.IsLastTurn`)에는 예고하지 않는다. 보드·플레이어 위치·사기·턴 수를 읽어 판단만 하고 상태는 바꾸지 않는다. 타일 배치·UI 공개·턴 종료 실행은 `Enemy` 기본 구현이 한다
+- `PlanIntent`는 턴 시작에 **이번 턴 행동**을 정한다. 타일 효과는 바로 그 턴에 타일에 깔리고(타일을 누르면 왼쪽 패널에 설명, 빈 곳 클릭·우클릭·ESC로 닫힘), 턴 종료 행동은 그 턴이 끝날 때 실행된다(`Enemy.CurrentIntent`). 보드·플레이어 위치·사기·턴 수를 읽어 판단만 하고 상태는 바꾸지 않는다. 타일 배치·UI 공개·턴 종료 실행은 `Enemy` 기본 구현이 한다
 - 예고 설명문은 `Effects/EffectText.cs`가 `Strings.csv`에서 만든다: 발동 조건 `trigger.<이름 소문자>.desc`, 효과 `effect.<효과 이름에서 Effect를 뺀 소문자>.desc`({필드}에 효과 값), 상태를 얻는 효과 `status.<id>.gain`, 상태 용어 설명 `status.<id>.desc`. 새 적 효과를 만들면 이 줄도 추가한다 (없으면 클래스 이름이 보인다)
 - 좌표를 박아 두지 말고 `ctx.Board`, `ctx.Player.Pos`에서 계산한다 (보드 크기가 막마다 다르다). 보드 좌표는 (0,0)이 왼쪽 아래, y가 위로 증가
 - 타일 `trigger`: `Pass` 지나갈 때(도착 포함) / `Arrive` 이동이 끝나 도착할 때 / `TurnEndStanding` 그 칸에 서 있는 채로 턴이 끝날 때. 기획 문서의 색으로는 노랑 = `Pass`, 파랑(멈췄다면) = `Arrive`, 빨강 = `TurnEndStanding`. `Arrive`는 질주 재사용 사이에도 발동하고, 카드 부가 효과보다 먼저 발동한다
@@ -177,7 +177,7 @@ protected override IntentData PlanIntent(BattleContext ctx)
 - 예고로 표현이 안 되는 행동은 `DeclareIntent` / `OnTurnEnd`를 재정의한다. 단, 플레이어가 미리 볼 수 있게 가능하면 예고(`IntentData`)에 담는다
 - 효과가 부족하면 [새 효과](#새-효과)를 만든다
 
-에셋 만들기: `Assets/Data/Enemies`에서 우클릭 → `Create > MoveCute > Enemy > (적 이름)`. 파일 이름은 `Enemy_<Id>`. `id`는 소문자 영문, `nameKey` = `enemy.<id>.name`, `startMorale`은 시작 사기 (카드 피해로 깎고, 제한 턴이 끝나면 남은 사기만큼 플레이어가 피해를 입는다). `Strings.csv`에 이름 줄을 추가하고, 전투에 넣는 곳은 씬의 `BattleManager.enemy`.
+에셋 만들기: `Assets/Data/Enemies`에서 우클릭 → `Create > MoveCute > Enemy > (적 이름)`. 파일 이름은 `Enemy_<Id>`. `id`는 소문자 영문, `nameKey` = `enemy.<id>.name`, `startMorale`은 시작 사기 (카드 피해로 깎고, 제한 턴이 끝나면 남은 사기만큼 플레이어가 피해를 입는다), `turnLimit`은 이 적과의 제한 턴 (0 = 씬의 기본값). `Strings.csv`에 이름 줄을 추가하고, 전투에 넣는 곳은 씬의 `BattleManager.enemy`.
 
 ### 새 장애물
 장애물 한 종류 = `ObstacleData` 에셋 한 개. 예시:

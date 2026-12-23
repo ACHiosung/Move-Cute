@@ -12,6 +12,8 @@ namespace MoveCute
         public string id;
         public string nameKey;
         public int startMorale = 20;
+        [Tooltip("이 적과 싸울 때의 제한 턴 수. 0 = 전투 기본값(BattleConfig.turnLimit)")]
+        [Min(0)] public int turnLimit;
         public Sprite sprite;
 
         /// <summary>전투에서 쓸 Enemy 객체를 만든다. 전투마다 새로 만든다.</summary>

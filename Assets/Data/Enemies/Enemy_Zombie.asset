@@ -15,6 +15,7 @@ MonoBehaviour:
   id: zombie
   nameKey: enemy.zombie.name
   startMorale: 90
+  turnLimit: 5
   sprite: {fileID: 0}
   painlessStacks: 1
   moraleMultiplier: 2
