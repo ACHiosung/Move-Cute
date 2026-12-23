@@ -11,6 +11,10 @@ healing|HP 회복|Heal HP
 cardReward|카드 1장 선택|Choose one card
 chooseReward|덱에 추가할 카드를 선택하세요|Choose a card to add to your deck
 chooseRewardHelp|카드에 마우스를 올려 정보를 확인하고, 한 장을 클릭해 덱에 추가하세요.|Hover to inspect a card, then click one to add it to your deck.
+relicReward|유물 받기|Collect relics
+cardRewardMany|카드 0~{0}장 선택|Choose up to {0} cards
+pickRewards|덱에 추가할 카드를 0~{0}장 선택하세요|Choose up to {0} cards for your deck
+pickRewardsHelp|카드를 클릭하면 선택되고, 다시 클릭하면 해제됩니다. {0}장까지 골라 ✓를 누르면 덱에 추가됩니다. 0장으로 ✓를 누르면 받지 않습니다. ✓를 누른 뒤에는 다시 고를 수 없습니다.|Click a card to select it and click again to deselect. Pick up to {0}, then press ✓ to add them to your deck. Press ✓ with none selected to skip. This cannot be changed afterwards.
 openGift|선물 열기|Open gift
 back|돌아가기|Back
 leaveCard|두고 가기|Skip card

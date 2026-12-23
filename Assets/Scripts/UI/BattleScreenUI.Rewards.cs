@@ -21,6 +21,7 @@ namespace MoveCute
 
         void InitializeRewards()
         {
+            InitializeRewardRelics();   // 카드 버튼을 복제하므로 입력을 연결하기 전에
             rewardOverlay.GetComponent<Image>().color = Color.clear;
             rewardChest.onClick.AddListener(OpenRewardList);
             rewardGoldButton.onClick.AddListener(() => ClaimGold().Forget());
@@ -31,11 +32,14 @@ namespace MoveCute
             BindTooltip(rewardChest, () => T("rewardHelp"), () => T("rewards"));
             BindTooltip(rewardGoldButton, () => $"{T("gold")} +{ctx.Rewards.Gold}", () => T("gold"));
             BindTooltip(rewardHealButton, () => $"HP +{ctx.Rewards.Healing}", () => T("healing"));
-            BindTooltip(rewardCardButton, () => T("chooseRewardHelp"), () => T("cardReward"));
+            BindTooltip(rewardCardButton, () => ctx.Rewards.PicksMany ? string.Format(T("pickRewardsHelp"), ctx.Rewards.MaxCardPicks) : T("chooseRewardHelp"),
+                () => ctx.Rewards.PicksMany ? string.Format(T("cardRewardMany"), ctx.Rewards.MaxCardPicks) : T("cardReward"));
         }
 
         void ResetRewardScreen()
         {
+            CloseRewardPicker();
+            rewardPicks.Clear();
             rewardScreenActive = false;
             rewardTransitioning = false;
             rewardChest.gameObject.SetActive(false);
@@ -81,6 +85,7 @@ namespace MoveCute
             rewardOverlay.transform.SetAsLastSibling();
             rewardListPanel.SetActive(true);
             rewardCardsPanel.SetActive(false);
+            CloseRewardPicker();
             detailPanelRoot.SetAsLastSibling();
             playerPanelRoot.SetAsLastSibling();
             RefreshRewardList();
@@ -91,7 +96,8 @@ namespace MoveCute
         {
             var rewards = ctx.Rewards;
             rewardListView.Render(rewards, $"{T("gold")} +{rewards.Gold}",
-                $"{T("healing")} +{rewards.Healing}", T("cardReward"));
+                $"{T("healing")} +{rewards.Healing}", rewards.PicksMany ? string.Format(T("cardRewardMany"), rewards.MaxCardPicks) : T("cardReward"),
+                RewardRelicLabel(rewards));
             RefreshScreenHud();
         }
 
@@ -114,17 +120,26 @@ namespace MoveCute
         void OpenRewardCards()
         {
             if (!rewardScreenActive || ctx.Rewards.CardResolved || rewardTransitioning) return;
+            bool picksMany = ctx.Rewards.PicksMany;
             rewardListPanel.SetActive(false);
             rewardChest.gameObject.SetActive(true);
-            rewardCardsPanel.SetActive(true);
+            rewardCardsPanel.SetActive(!picksMany);
             hoveredInfoOwner = null;
             hoveredInfoDisplay = null;
             if (displayedRewards != ctx.Rewards)
             {
                 rewardDisplayCards.Clear();
+                rewardPicks.Clear();
                 foreach (var data in ctx.Rewards.Cards) rewardDisplayCards.Add(CardInstance.Create(data));
                 displayedRewards = ctx.Rewards;
             }
+            if (picksMany && OpenRewardPicker())
+            {
+                ShowInformation(string.Format(T("cardRewardMany"), ctx.Rewards.MaxCardPicks),
+                    string.Format(T("pickRewardsHelp"), ctx.Rewards.MaxCardPicks));
+                return;
+            }
+            rewardCardsPanel.SetActive(true);
             rewardChoicesView.Render(rewardDisplayCards, cardPrefab, BindRewardCard);
             ShowInformation(T("cardReward"), T("chooseRewardHelp"));
         }
@@ -139,7 +154,7 @@ namespace MoveCute
         {
             if (!rewardScreenActive) return;
             if (modal.gameObject.activeSelf) { CloseCardBrowser(); return; }
-            if (rewardCardsPanel.activeSelf) { OpenRewardList(); return; }
+            if (rewardCardsPanel.activeSelf || RewardPickerOpen) { OpenRewardList(); return; }
             rewardOverlay.SetActive(false);
             rewardChest.gameObject.SetActive(true);
             hoveredInfoOwner = null;
