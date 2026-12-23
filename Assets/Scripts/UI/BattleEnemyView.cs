@@ -7,13 +7,15 @@ namespace MoveCute
 {
     public sealed class BattleEnemyView : MonoBehaviour
     {
-        const float HesitationGap = 12f;
+        const float StatusGap = 12f, StatusIconSize = 30f, StatusRowSpacing = 38f;
 
         [SerializeField] Image artwork;
         [SerializeField] Text morale, statuses;
         [SerializeField] RectTransform bar, fill;
         [SerializeField] GameObject targetFrame;
         Text hesitationCount;
+        Text painImmunitySymbol;
+        RectTransform painImmunityRoot;
         bool targetFrameStyled;
         string statusLanguage;
         readonly List<string> statusIds = new();
@@ -26,7 +28,7 @@ namespace MoveCute
             get
             {
                 if (!bar) CaptureReferences();
-                return bar.TransformPoint(new Vector3(bar.rect.xMax + HesitationGap * 0.5f, bar.rect.center.y));
+                return bar.TransformPoint(new Vector3(bar.rect.xMax + StatusGap * 0.5f, bar.rect.center.y));
             }
         }
 
@@ -65,7 +67,12 @@ namespace MoveCute
 
         public void SetStatuses(IReadOnlyList<Status> values)
         {
-            if (!hesitationCount) CreateHesitationDisplay();
+            if (!hesitationCount)
+            {
+                CreateHesitationDisplay();
+                painImmunityRoot = CreateStatusIcon("PainImmunity", new Color(0.72f, 0.39f, 0.18f), out painImmunitySymbol);
+                painImmunityRoot.sizeDelta = new Vector2(StatusIconSize, 34f);
+            }
             bool changed = values.Count != statusIds.Count || statusLanguage != Loc.Language;
             if (!changed)
                 for (int i = 0; i < values.Count; i++)
@@ -75,6 +82,7 @@ namespace MoveCute
             statusIds.Clear(); statusStacks.Clear();
             var text = new StringBuilder();
             int hesitation = 0;
+            bool painImmunity = false;
             for (int i = 0; i < values.Count; i++)
             {
                 statusIds.Add(values[i].Id); statusStacks.Add(values[i].Stacks);
@@ -83,25 +91,30 @@ namespace MoveCute
                     hesitation += values[i].Stacks;
                     continue;
                 }
-                if (values[i].Id == StatusIds.PainImmunity && values[i].Stacks <= 0) continue;
-                if (text.Length > 0) text.Append(" · ");
                 if (values[i].Id == StatusIds.PainImmunity)
-                    text.Append(Loc.Get("status.painimmunity.name"));
-                else text.Append(values[i]);
+                {
+                    painImmunity |= values[i].Stacks > 0;
+                    continue;
+                }
+                if (text.Length > 0) text.Append(" · ");
+                text.Append(values[i]);
             }
             hesitationCount.text = hesitation.ToString();
             hesitationCount.transform.parent.gameObject.SetActive(hesitation > 0);
+            painImmunitySymbol.text = System.Globalization.StringInfo.GetNextTextElement(Loc.Get("status.painimmunity.name"));
+            painImmunityRoot.anchoredPosition = new Vector2(StatusGap, bar.anchoredPosition.y + (hesitation > 0 ? StatusRowSpacing : 0f));
+            painImmunityRoot.gameObject.SetActive(painImmunity);
             statuses.text = text.ToString();
         }
 
-        void CreateHesitationDisplay()
+        RectTransform CreateStatusIcon(string name, Color color, out Text symbol)
         {
             if (!bar) CaptureReferences();
-            var root = new GameObject("Hesitation", typeof(RectTransform)).GetComponent<RectTransform>();
+            var root = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
             root.SetParent(transform, false);
             root.anchorMin = root.anchorMax = new Vector2(bar.anchorMax.x, (bar.anchorMin.y + bar.anchorMax.y) * 0.5f);
             root.pivot = new Vector2(0, 0.5f);
-            root.anchoredPosition = new Vector2(HesitationGap, bar.anchoredPosition.y);
+            root.anchoredPosition = new Vector2(StatusGap, bar.anchoredPosition.y);
             root.sizeDelta = new Vector2(112f, 34f);
             root.gameObject.SetActive(false);
 
@@ -109,11 +122,11 @@ namespace MoveCute
             icon.rectTransform.SetParent(root, false);
             icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0, 0.5f);
             icon.rectTransform.pivot = new Vector2(0, 0.5f);
-            icon.rectTransform.sizeDelta = new Vector2(30f, 30f);
-            icon.color = new Color(0.43f, 0.30f, 0.62f);
+            icon.rectTransform.sizeDelta = Vector2.one * StatusIconSize;
+            icon.color = color;
             icon.raycastTarget = false;
 
-            var symbol = new GameObject("Symbol", typeof(RectTransform), typeof(Text)).GetComponent<Text>();
+            symbol = new GameObject("Symbol", typeof(RectTransform), typeof(Text)).GetComponent<Text>();
             symbol.rectTransform.SetParent(icon.transform, false);
             symbol.rectTransform.anchorMin = Vector2.zero;
             symbol.rectTransform.anchorMax = Vector2.one;
@@ -123,9 +136,14 @@ namespace MoveCute
             symbol.fontStyle = FontStyle.Bold;
             symbol.alignment = TextAnchor.MiddleCenter;
             symbol.color = Color.white;
-            symbol.text = "?";
             symbol.raycastTarget = false;
+            return root;
+        }
 
+        void CreateHesitationDisplay()
+        {
+            var root = CreateStatusIcon("Hesitation", new Color(0.43f, 0.30f, 0.62f), out var symbol);
+            symbol.text = "?";
             hesitationCount = Instantiate(symbol, root);
             hesitationCount.name = "Count";
             hesitationCount.rectTransform.offsetMin = new Vector2(38f, 0);

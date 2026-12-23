@@ -309,7 +309,9 @@ namespace MoveCute.UIEditor
                     var view = enemy.GetComponent<BattleEnemyView>();
                     view.SetStatuses(Array.Empty<Status>());
                     var hesitation = (RectTransform)enemy.transform.Find("Hesitation");
+                    var painImmunity = (RectTransform)enemy.transform.Find("PainImmunity");
                     Check(!hesitation.gameObject.activeSelf, "Initial zero hesitation must be hidden.");
+                    Check(!painImmunity.gameObject.activeSelf, "Inactive pain immunity must be hidden.");
                     view.SetStatuses(new[] { new Status(StatusIds.Hesitation, 1) });
                     Check(hesitation.gameObject.activeSelf, "Positive hesitation must be visible.");
                     float enemyLeft = enemyRect.TransformPoint(new Vector3(enemyRect.rect.xMin, 0, 0)).x;
@@ -319,8 +321,21 @@ namespace MoveCute.UIEditor
                         $"Enemy and hesitation must fit inside the background at canvas width {width}.");
                     Check(Mathf.Abs(enemyRect.TransformPoint(enemyRect.rect.center).x - center) < 0.1f,
                         "Showing hesitation must not move the enemy.");
+                    view.SetStatuses(new[] { new Status(StatusIds.Hesitation, 1), new Status(StatusIds.PainImmunity, 1) });
+                    Check(painImmunity.gameObject.activeSelf &&
+                        painImmunity.TransformPoint(painImmunity.rect.min).y > hesitation.TransformPoint(hesitation.rect.max).y,
+                        "Both status icons must be visible without overlapping.");
+                    var bar = (RectTransform)enemy.transform.Find("Bar");
+                    Check(painImmunity.TransformPoint(painImmunity.rect.min).x > bar.TransformPoint(bar.rect.max).x &&
+                        painImmunity.TransformPoint(painImmunity.rect.max).x <= backgroundRight,
+                        "Pain immunity must fit to the right of the morale bar, inside the background.");
+                    view.SetStatuses(new[] { new Status(StatusIds.PainImmunity, 1) });
+                    Check(!hesitation.gameObject.activeSelf && painImmunity.gameObject.activeSelf &&
+                        Mathf.Abs(painImmunity.TransformPoint(painImmunity.rect.center).y - bar.TransformPoint(bar.rect.center).y) < 0.01f,
+                        "Pain immunity alone must align with the morale bar.");
                     view.SetStatuses(new[] { new Status(StatusIds.Hesitation, 0) });
                     Check(!hesitation.gameObject.activeSelf, "Returning to zero must hide hesitation.");
+                    Check(!painImmunity.gameObject.activeSelf, "Removing pain immunity must hide its icon.");
                     Debug.Log($"Enemy bounds passed: canvas={width}, center={center}, backgroundRight={backgroundRight}, hesitationRight={hesitationRight}");
                 }
                 finally { Object.DestroyImmediate(instance); }
@@ -540,11 +555,11 @@ namespace MoveCute.UIEditor
                 var view = button.GetComponent<BattleEnemyView>();
                 ctx.AddStatus(EffectSource.System, enemy, StatusIds.PainImmunity, 1).GetAwaiter().GetResult();
                 view.SetStatuses(enemy.Statuses);
-                var statuses = button.transform.Find("Statuses").GetComponent<Text>();
-                Check(statuses.text.Contains(Loc.Get("status.painimmunity.name")), "Pain immunity must appear in the enemy status display.");
+                var painImmunity = button.transform.Find("PainImmunity");
+                Check(painImmunity.gameObject.activeSelf, "Pain immunity must appear beside the enemy morale bar.");
                 ctx.RemoveStatus(enemy, StatusIds.PainImmunity).GetAwaiter().GetResult();
                 view.SetStatuses(enemy.Statuses);
-                Check(!statuses.text.Contains(Loc.Get("status.painimmunity.name")), "Removing pain immunity must clear its display.");
+                Check(!painImmunity.gameObject.activeSelf, "Removing pain immunity must clear its display.");
             }
             finally { Object.DestroyImmediate(instance); }
         }
