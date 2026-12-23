@@ -38,5 +38,25 @@ namespace MoveCute
             // 더미 수를 알리는 연출 함수가 따로 없어서, 에너지를 그대로 다시 알려 화면 수치(뽑을 카드 수 포함)를 갱신한다
             await Presenter.EnergyChanged(Energy);
         }
+
+        /// <summary>
+        /// 남은 적 사기를 모두 깎고 바로 이긴다 (보상 화면 확인용). 남은 사기는 깎은 것으로 세므로 HP 회복 보상도 나온다.
+        /// 적 사기 무한이 켜져 있어도 이긴다. 조작할 수 있을 때만 동작한다.
+        /// </summary>
+        public async Awaitable TestWin()
+        {
+            if (!CanAct) return;
+            Phase = BattlePhase.Resolving;
+            foreach (var enemy in Enemies)
+            {
+                int removed = enemy.Hp;
+                if (removed <= 0) continue;
+                MoraleDealt += removed;
+                enemy.Hp = 0;
+                await Presenter.MoraleChanged(enemy, -removed);
+            }
+            Log("[테스트] 즉시 승리");
+            await EndBattle(true);
+        }
     }
 }

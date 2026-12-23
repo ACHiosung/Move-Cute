@@ -57,6 +57,9 @@ namespace MoveCute.EditorTools
                     if (GUILayout.Button(new GUIContent("전투 다시 시작", "지금 런(덱·유물·HP)은 그대로 두고 전투만 새로. 적은 이긴 전투 수(BattlesWon)로 정해지는 지금 차례의 적 (보드 크기·순서대로 뽑기 적용)")))
                         TestingToolsPrefs.RestartBattle();
                 }
+                using (new EditorGUI.DisabledScope(manager == null || !manager.CanInput))
+                    if (GUILayout.Button(new GUIContent("즉시 승리", "남은 적 사기를 모두 깎고 바로 이긴다 (보상 화면 확인용). 조작할 수 있을 때만")))
+                        manager.Ctx.TestWin().Forget();
                 if (GUILayout.Button("유물 켜기·끄기 창")) GetWindow<RelicToggleWindow>("Relic Toggle");
             }
             if (manager == null) EditorGUILayout.HelpBox("새 런 시작·전투 다시 시작은 플레이 중에만 쓸 수 있습니다.", MessageType.None);

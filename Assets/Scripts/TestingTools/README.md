@@ -6,12 +6,13 @@
 
 | 메뉴 | 하는 일 |
 |---|---|
-| MoveCute > Debug > Testing Tools | 순서대로 뽑기, 덱 프리셋 사용, 모든 유물 넣기(꺼진 상태), 보드 크기(자동/3x3/4x4/5x5), 에너지·턴·내 HP·적 사기 무한, 새 런 시작, 전투 다시 시작 |
+| MoveCute > Debug > Testing Tools | 순서대로 뽑기, 덱 프리셋 사용, 모든 유물 넣기(꺼진 상태), 보드 크기(자동/3x3/4x4/5x5), 에너지·턴·내 HP·적 사기 무한, 새 런 시작, 전투 다시 시작, 즉시 승리 |
 | MoveCute > Debug > Deck Builder | 덱 프리셋 만들기·편집 (카드를 끌어 놓아 추가·순서 변경, 더블클릭 추가, ×N 묶음, −/+ 장수). 플레이 중엔 카드를 손패·뽑을 카드 맨 위에 바로 넣기 |
 
 - 체크 상태는 이 PC의 EditorPrefs(`MoveCute.Test.*`)에 저장된다. 씬은 건드리지 않는다. 빌드에서는 모두 꺼져 있다.
 - 무한 옵션은 플레이 중 바로 적용된다. 순서대로 뽑기·보드 크기는 다음 전투부터([전투 다시 시작]으로 지금 런 그대로 바로 볼 수 있다), 덱 프리셋·모든 유물 넣기는 새 런부터 적용된다.
 - [전투 다시 시작]의 적은 이긴 전투 수(`RunState.BattlesWon`)로 정해지는 지금 차례의 적이다. 전투 도중 다시 시작하면 같은 적과, 이긴 뒤 보상 화면에서 다시 시작하면 다음 적과 싸운다. 화면의 전투 번호(N / 6)는 다시 시작해도 늘지 않는다.
+- [즉시 승리]는 남은 적 사기를 모두 깎고 바로 이긴다. 보상 화면을 볼 때 쓴다. "모든 유물 넣기"를 켜 두면 이미 다 가진 것이라 유물 보상이 나오지 않는다.
 - 덱 프리셋 에셋은 `Assets/Data/TestingTools/Decks`에 생긴다. 이름은 Project 창에서 바꾼다.
 
 ## 파일
@@ -20,7 +21,7 @@
 |---|---|
 | `Assets/Scripts/TestingTools/BattleTestOptions.cs` | 옵션 값, 새 런 때 덱·유물 바꾸기 (OnNewRun) |
 | `Assets/Scripts/TestingTools/DeckPreset.cs` | 덱 프리셋 ScriptableObject |
-| `Assets/Scripts/TestingTools/BattleContext.Testing.cs` | 테스트 전용 BattleContext 함수 (ApplyTestOptions, TestAddCardToHand, TestAddCardToDrawTop) |
+| `Assets/Scripts/TestingTools/BattleContext.Testing.cs` | 테스트 전용 BattleContext 함수 (ApplyTestOptions, TestAddCardToHand, TestAddCardToDrawTop, TestWin) |
 | `Assets/Scripts/TestingTools/Editor/TestingToolsWindow.cs` | Testing Tools 창, 옵션 저장·불러오기 (TestingToolsPrefs) |
 | `Assets/Scripts/TestingTools/Editor/DeckBuilderWindow.cs` | Deck Builder 창 |
 | `Assets/Data/TestingTools/` | 덱 프리셋 에셋 |
