@@ -18,7 +18,7 @@ namespace MoveCute
         };
     }
 
-    /// <summary>효과를 낸 적 자신에게 상태 부여 (좀비: 무통증). 적이 낸 효과가 아니면 대상 유닛, 없으면 무작위 적.</summary>
+    /// <summary>효과를 낸 적 자신에게 상태 부여 (무통증은 PainImmunityEffect를 쓴다). 적이 낸 효과가 아니면 대상 유닛, 없으면 무작위 적.</summary>
     [Serializable]
     public class AddStatusToSelfEffect : Effect
     {

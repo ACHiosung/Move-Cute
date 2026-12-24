@@ -13,16 +13,11 @@ namespace MoveCute
     ///   턴4  파랑(그 칸에서 멈추면)          오른쪽 1줄 피해를 5 받습니다
     ///   턴5  파랑                          오른쪽 2줄 피해를 5 받습니다
     /// 5턴이 넘게 이어지면 (테스트 도구 턴 무한 등) 턴1 패턴부터 반복한다.
-    /// 무통증: 기획은 "피해를 받을 때마다 사기를 1 회복합니다. 턴이 끝날 때 사라집니다." 상태(버프) 동작은 효과/상태 담당이 구현한다.
-    /// 그 전까지는 이름만 붙고 아무 효과가 없다 (사라지지도 않음). 구현되면 PainlessStatusId 대신 StatusIds의 상수를 쓴다.
+    /// 무통증: 피해를 받을 때마다 사기를 1 회복하고 턴이 끝날 때 사라진다. 동작은 PainImmunityEffect와 StatusIds.PainImmunity 하나로 쓴다.
     /// </summary>
     [CreateAssetMenu(menuName = "MoveCute/Enemy/Zombie", fileName = "Enemy_Zombie")]
     public class ZombieData : EnemyData
     {
-        [Header("턴1·2: 무통증 (빨강)")]
-        [Tooltip("얻는 무통증 수치 (무통증 동작은 효과/상태 담당 구현 대기)")]
-        [Min(1)] public int painlessStacks = 1;
-
         [Header("턴3: 사기 배수 (빨강, 모든 칸)")]
         [Min(0)] public float moraleMultiplier = 2f;
 
@@ -50,9 +45,6 @@ namespace MoveCute
         /// <summary>패턴 길이 (턴). 넘으면 처음부터 반복.</summary>
         public const int PatternLength = 5;
 
-        /// <summary>무통증 상태 ID. 상태 동작은 아직 없다 (효과/상태 담당 구현 대기, 클래스 설명 참고).</summary>
-        const string PainlessStatusId = "Painless";
-
         readonly ZombieData data;
 
         public Zombie(ZombieData data) : base(data) { this.data = data; }
@@ -61,13 +53,13 @@ namespace MoveCute
         {
             var intent = new IntentData();
             int size = ctx.Board.Size;
-            var painless = new AddStatusToSelfEffect { statusId = PainlessStatusId, stacks = data.painlessStacks };
+            var painImmunity = new PainImmunityEffect();
             var hit = new DamagePlayerEffect { amount = data.damage };
 
             switch ((ctx.Turn - 1) % PatternLength + 1)
             {
-                case 1: AddColumns(intent, ctx, Left(data.narrowColumns), TileTrigger.TurnEndStanding, painless); break;
-                case 2: AddColumns(intent, ctx, Left(data.wideColumns), TileTrigger.TurnEndStanding, painless); break;
+                case 1: AddColumns(intent, ctx, Left(data.narrowColumns), TileTrigger.TurnEndStanding, painImmunity); break;
+                case 2: AddColumns(intent, ctx, Left(data.wideColumns), TileTrigger.TurnEndStanding, painImmunity); break;
                 case 3: AddColumns(intent, ctx, Left(size), TileTrigger.TurnEndStanding, new MultiplyMoraleEffect { multiplier = data.moraleMultiplier }); break;
                 case 4: AddColumns(intent, ctx, Right(data.narrowColumns, size), TileTrigger.Arrive, hit); break;
                 case 5: AddColumns(intent, ctx, Right(data.wideColumns, size), TileTrigger.Arrive, hit); break;

@@ -187,12 +187,12 @@ namespace MoveCute
             if (openKeyword == null) display();
         }
 
-        void EndInfoHover(object owner, bool restore = true)
+        void EndInfoHover(object owner)
         {
             if (!ReferenceEquals(hoveredInfoOwner, owner)) return;
             hoveredInfoOwner = null;
             hoveredInfoDisplay = null;
-            if (restore) RestorePanel();
+            RestorePanel();
         }
 
         void RestorePanel()
@@ -202,10 +202,14 @@ namespace MoveCute
             else ShowDefaultPanel();
         }
 
-        /// <summary>마우스를 올린 것이 없을 때의 패널: 선택한 카드, 눌러 둔 칸의 설명, 보상 안내, 기본 도움말 순.</summary>
+        /// <summary>
+        /// 마우스를 올린 것이 없을 때의 패널. 위에서부터 먼저 맞는 것 하나만 보인다.
+        /// 무엇을 먼저 보일지 바꿀 때는 이 순서만 고친다.
+        /// </summary>
         void ShowDefaultPanel()
         {
-            if (selectedCard != null) ShowCard(selectedCard);
+            if (modal.gameObject.activeSelf && inspectedBrowserCard != null) ShowCard(inspectedBrowserCard);
+            else if (selectedCard != null) ShowCard(selectedCard);
             else if (ShowInspectedTile()) { }
             else if (rewardScreenActive) ShowInformation(T("rewards"), T("rewardHelp"));
             else ShowHelp();
@@ -265,7 +269,7 @@ namespace MoveCute
         {
             var terms = new List<BattleKeywordDescription.Term>();
             foreach (string key in new[] { "AutoLock", "ChainBomb", "ArtBomb", "GunpowderKeg", "Hesitation",
-                "Unlock", "Lock", "Delete", "Dash", "Retain", "Free", "Bomb", "Trash", "Draw", "Reuse" })
+                "Unlock", "Lock", "Delete", "Dash", "Retain", "Free", "Bomb", "Trash", "Reuse" })
                 terms.Add(new BattleKeywordDescription.Term(key, T(key)));
             if (Loc.Language == "en")
             {
@@ -275,8 +279,6 @@ namespace MoveCute
                 terms.Add(new BattleKeywordDescription.Term("ChainBomb", "chain bombs"));
                 terms.Add(new BattleKeywordDescription.Term("ArtBomb", "art bombs"));
             }
-            else
-                terms.Add(new BattleKeywordDescription.Term("Draw", "뽑습니다"));
             return terms;
         }
 
@@ -284,7 +286,7 @@ namespace MoveCute
         {
             keywordDescription = detailDescription.GetComponent<BattleKeywordDescription>();
             if (!keywordDescription) keywordDescription = detailDescription.gameObject.AddComponent<BattleKeywordDescription>();
-            keywordDescription.KeywordEntered = key => ShowKeyword(key, null);
+            keywordDescription.KeywordEntered = ShowKeyword;
             keywordDescription.KeywordExited = CloseKeyword;
             var detail = (RectTransform)detailPanelRoot;
             keywordButtonsRoot = new GameObject("Keywords", typeof(RectTransform)).GetComponent<RectTransform>();
@@ -335,7 +337,7 @@ namespace MoveCute
                 var rect = (RectTransform)button.transform;
                 rect.sizeDelta = new Vector2(buttonWidth, KeywordHeight);
                 var pointer = button.GetComponent<BattleScreenPointer>();
-                pointer.Enter = () => ShowKeyword(key, rect);
+                pointer.Enter = () => ShowKeyword(key);
                 pointer.Exit = CloseKeyword;
                 int row = i / KeywordsPerRow;
                 int rowEnd = Mathf.Min(keys.Count, (row + 1) * KeywordsPerRow);
@@ -401,8 +403,10 @@ namespace MoveCute
                 new Vector3(detail.rect.xMax + KeywordPanelGap, detail.rect.yMax));
         }
 
-        void ShowKeyword(string key, RectTransform _)
+        void ShowKeyword(string key)
         {
+            var clickedCard = modal.gameObject.activeSelf ? inspectedBrowserCard : selectedCard;
+            if (clickedCard == null || inspectedCard != clickedCard) return;
             openKeyword = key;
             keywordText.text = T(key + "Desc");
             keywordPanel.gameObject.SetActive(true);
@@ -486,8 +490,11 @@ namespace MoveCute
             BindTooltip(button, () =>
             {
                 int index = Array.IndexOf(enemyDescriptionIds, enemy.Data.id);
-                return (index >= 0 && index < enemyDescriptions.Length
-                    ? enemyDescriptions[index] : T("enemyHelp"));
+                string description = index >= 0 && index < enemyDescriptions.Length
+                    ? enemyDescriptions[index] : T("enemyHelp");
+                if (ctx.GetStatusStacks(enemy, StatusIds.PainImmunity) > 0)
+                    description += "\n\n" + Loc.Get("status.painimmunity.name") + "\n" + T("PainImmunityBuffDesc");
+                return description;
             }, () => enemy.DisplayName);
         }
 
@@ -617,6 +624,8 @@ namespace MoveCute
             AddStatusEffect e => $"{e.statusId} +{e.stacks}",
             AddStatusToSelfEffect e => $"{Loc.Get($"status.{e.statusId.ToLowerInvariant()}.name", e.statusId)} +{e.stacks}",
             MultiplyMoraleEffect e => $"{T("morale")} ×{e.multiplier}",
+            PainImmunityEffect => Loc.Get("status.painimmunity.name"),
+            TensionEffect e => $"{Loc.Get("status.tension.name")} +{e.stacks}",
             _ => effect?.GetType().Name.Replace("Effect", "") ?? ""
         };
 

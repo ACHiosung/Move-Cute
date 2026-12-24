@@ -17,7 +17,6 @@ MonoBehaviour:
   startMorale: 90
   turnLimit: 5
   sprite: {fileID: 0}
-  painlessStacks: 1
   moraleMultiplier: 2
   damage: 5
   narrowColumns: 1

@@ -172,7 +172,7 @@ protected override IntentData PlanIntent(BattleContext ctx)
 - 좌표를 박아 두지 말고 `ctx.Board`, `ctx.Player.Pos`에서 계산한다 (보드 크기가 막마다 다르다). 보드 좌표는 (0,0)이 왼쪽 아래, y가 위로 증가
 - 타일 `trigger`: `Pass` 지나갈 때(도착 포함) / `Arrive` 이동이 끝나 도착할 때 / `TurnEndStanding` 그 칸에 서 있는 채로 턴이 끝날 때. 기획 문서의 색으로는 노랑 = `Pass`, 파랑(멈췄다면) = `Arrive`, 빨강 = `TurnEndStanding`. `Arrive`는 질주 재사용 사이에도 발동하고, 카드 부가 효과보다 먼저 발동한다
 - 턴마다 정해진 칸에 패턴을 거는 적의 예시: **`Enemies/ZombieData.cs`** (좀비: 턴 번호로 패턴을 고르고, 줄 수는 보드 가장자리에서 센다)
-- 적 예고에 넣는 효과는 `Effects/EnemyEffects.cs`에 모은다. "적이 ~을 얻습니다"처럼 효과를 낸 적 자신이 대상이면 `EnemyEffectSource.Of(src)`로 찾는다 (타일 효과로 발동해도 그 타일을 건 적이 나온다). 예: `AddStatusToSelfEffect`(무통증. 상태 자체의 동작은 효과/상태 담당), `MultiplyMoraleEffect`(사기 2배)
+- 적 예고에 넣는 효과는 `Effects/EnemyEffects.cs`에 모은다. "적이 ~을 얻습니다"처럼 효과를 낸 적 자신이 대상이면 `EnemyEffectSource.Of(src)`로 찾는다 (타일 효과로 발동해도 그 타일을 건 적이 나온다). 예: `PainImmunityEffect`(무통증, `BasicEffects.cs`), `AddStatusToSelfEffect`(그 밖의 상태), `MultiplyMoraleEffect`(사기 2배)
 - 예고와 별개로 전투 상황에 반응하려면 `Bind`에서 `ctx.Events`를 구독한다 (예: `ctx.Events.ObstacleDestroyed.Add(o => ...)`. 유물 `Relics/Special/PedometerRelicData.cs`의 Bind와 같은 방식)
 - 예고로 표현이 안 되는 행동은 `DeclareIntent` / `OnTurnEnd`를 재정의한다. 단, 플레이어가 미리 볼 수 있게 가능하면 예고(`IntentData`)에 담는다
 - 효과가 부족하면 [새 효과](#새-효과)를 만든다
@@ -276,4 +276,6 @@ public async Awaitable PlayerStepped(Vector2Int from, Vector2Int to)
 - **플레이어가 잃는 HP**는 위 공식 다음에 `BattleContext.LosePlayerHp`를 한 번 더 지난다. 피해(`DamagePlayer`)와 순간이동 비용이 모두 이 길을 쓴다.
   1. 유물의 합과 곱(`IPlayerHpLossModifier`)을 따로 모아 `(양 + 합) × 곱`. 장착 순서와 무관하다. 곱으로 바뀐 양은 소수점을 버린다 (두꺼운 패딩 10%: 15 → 감소 1.5를 버려 1 → 14)
   2. 그래도 HP가 0 이하가 되면 버티기 유물(`IPlayerLethalGuard`, 기계 심장)에 마지막으로 묻는다
-- 주저 배율 = 1 + 수치 × 5% × (1 + 주저 효과 증가%). 주저 효과 증가% = 플레이어의 주저 효과 증가 버프 수치 × 20 + `HesitationEffectBonusPercent`. 턴이 지나도 줄지 않는다. 수치는 `HesitationPercentPerStack`, `HesitationBoostPercentPerStack` 상수에서 조정한다. 상태 ID는 `StatusIds.Hesitation`이고 적에게만 붙는다.
+- 적의 주저 배율 = 1 + 수치 × 5% × (1 + 주저 효과 증가%). 주저 효과 증가% = 플레이어의 주저 효과 증가 버프 수치 × 20 + `HesitationEffectBonusPercent`. 플레이어의 주저 배율 = 1 + 수치 × 5%. 둘 다 턴이 지나도 줄지 않는다. 수치는 `HesitationPercentPerStack`, `HesitationBoostPercentPerStack` 상수에서 조정한다. 상태 ID는 `StatusIds.Hesitation`이다.
+- 무통증(`PainImmunityEffect`)은 적에게 부여하는 비중첩 상태다. 피해 후 사기가 남아 있으면 1 회복하고, 턴 종료 반응이 모두 끝나면 제거한다.
+- 긴장감(`TensionEffect`)은 플레이어에게 부여하는 중첩 상태다. 턴 시작마다 플레이어와 사기가 남은 적에게 각각 긴장감 수치만큼 주저를 부여한다. 긴장감에 의한 주저는 의욕 상실과 채찍을 발동하지 않으며 전투 동안 지속한다.
