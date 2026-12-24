@@ -273,4 +273,6 @@ public async Awaitable PlayerStepped(Vector2Int from, Vector2Int to)
 - **플레이어가 잃는 HP**는 위 공식 다음에 `BattleContext.LosePlayerHp`를 한 번 더 지난다. 피해(`DamagePlayer`)와 순간이동 비용이 모두 이 길을 쓴다.
   1. 유물의 합과 곱(`IPlayerHpLossModifier`)을 따로 모아 `(양 + 합) × 곱`. 장착 순서와 무관하다. 곱으로 바뀐 양은 소수점을 버린다 (두꺼운 패딩 10%: 15 → 감소 1.5를 버려 1 → 14)
   2. 그래도 HP가 0 이하가 되면 버티기 유물(`IPlayerLethalGuard`, 기계 심장)에 마지막으로 묻는다
-- 주저 배율 = 1 + 수치 × 5% × (1 + 주저 효과 증가%). 주저 효과 증가% = 플레이어의 주저 효과 증가 버프 수치 × 20 + `HesitationEffectBonusPercent`. 턴이 지나도 줄지 않는다. 수치는 `HesitationPercentPerStack`, `HesitationBoostPercentPerStack` 상수에서 조정한다. 상태 ID는 `StatusIds.Hesitation`이고 적에게만 붙는다.
+- 적의 주저 배율 = 1 + 수치 × 5% × (1 + 주저 효과 증가%). 주저 효과 증가% = 플레이어의 주저 효과 증가 버프 수치 × 20 + `HesitationEffectBonusPercent`. 플레이어의 주저 배율 = 1 + 수치 × 5%. 둘 다 턴이 지나도 줄지 않는다. 수치는 `HesitationPercentPerStack`, `HesitationBoostPercentPerStack` 상수에서 조정한다. 상태 ID는 `StatusIds.Hesitation`이다.
+- 무통증(`PainImmunityEffect`)은 적에게 부여하는 비중첩 상태다. 피해 후 사기가 남아 있으면 1 회복하고, 턴 종료 반응이 모두 끝나면 제거한다.
+- 긴장감(`TensionEffect`)은 플레이어에게 부여하는 중첩 상태다. 턴 시작마다 플레이어와 사기가 남은 적에게 각각 긴장감 수치만큼 주저를 부여한다. 긴장감에 의한 주저는 의욕 상실과 채찍을 발동하지 않으며 전투 동안 지속한다.

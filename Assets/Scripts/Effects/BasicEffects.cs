@@ -96,6 +96,27 @@ namespace MoveCute
         }
     }
 
+    /// <summary>적 자신에게 무통증을 부여한다. 타일 예고 효과에서도 그 예고를 건 적에게 부여한다.</summary>
+    [Serializable]
+    public class PainImmunityEffect : Effect
+    {
+        public override Awaitable Execute(BattleContext ctx, EffectSource src, EffectTarget target)
+        {
+            var enemy = src.Owner as Enemy ?? (src.Owner as TileEffect)?.Source as Enemy ?? target.Unit as Enemy;
+            return ctx.AddStatus(src, enemy, StatusIds.PainImmunity, 1);
+        }
+    }
+
+    /// <summary>플레이어에게 긴장감을 부여한다. 중첩당 턴 시작 시 양쪽에 주저 1을 부여한다.</summary>
+    [Serializable]
+    public class TensionEffect : Effect
+    {
+        [Min(1)] public int stacks = 1;
+
+        public override Awaitable Execute(BattleContext ctx, EffectSource src, EffectTarget target) =>
+            ctx.AddStatus(src, ctx.Player, StatusIds.Tension, stacks);
+    }
+
     /// <summary>손패에서 골라 버린다. 효과 도중 플레이어 선택을 기다리는 예시.</summary>
     [Serializable]
     public class DiscardChosenCardEffect : Effect

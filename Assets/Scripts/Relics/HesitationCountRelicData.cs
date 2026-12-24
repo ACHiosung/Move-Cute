@@ -5,7 +5,7 @@ namespace MoveCute
     /// <summary>
     /// 채찍: 적에게 부여한 주저를 누적해서 threshold에 도달할 때마다 effects를 실행한다 (카드 1장 뽑기).
     /// 누적은 런 동안 유지된다. 0에서 시작해 threshold 이상이 되면 threshold를 빼고 발동 (예: 8에서 3 부여 → 1, 1번 발동).
-    /// 한 번에 많이 부여하면 그만큼 여러 번 발동한다. 출처와 무관하게 센다 (버프로 부여한 주저 포함).
+    /// 한 번에 많이 부여하면 그만큼 여러 번 발동한다. 플레이어의 버프로 부여한 주저도 세며 긴장감은 제외한다.
     /// 부여 직후 BattleContext.AfterStatusAdded가 OnHesitationApplied를 부른다.
     /// </summary>
     [CreateAssetMenu(menuName = "MoveCute/Relic/Hesitation Count", fileName = "Relic_HesitationCount")]

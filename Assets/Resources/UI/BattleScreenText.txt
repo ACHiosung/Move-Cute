@@ -2,6 +2,9 @@ energy|에너지|Energy
 MoveCuteBuffDesc|이동할 때마다 무작위 적에게 주저를 {stacks} 부여합니다. 이번 전투 동안 유지됩니다.|After each move, apply {stacks} Hesitation to a random enemy. Lasts for this battle.
 DemotivationBuffDesc|적에게 주저를 부여할 때마다 부여량 × {stacks}만큼 피해를 줍니다. 이번 전투 동안 유지됩니다.|Whenever you apply Hesitation to an enemy, deal damage equal to the amount × {stacks}. Lasts for this battle.
 HesitationBoostBuffDesc|적이 보유한 주저의 효과가 {percent}% 증가합니다. 이번 전투 동안 유지됩니다.|Hesitation on enemies is {percent}% more effective. Lasts for this battle.
+PainImmunityBuffDesc|피해를 받고 사기가 남아 있으면 사기를 1 회복합니다. 턴이 끝날 때 사라집니다.|After taking damage, recover 1 morale if any morale remains. Expires at the end of the turn.
+TensionBuffDesc|턴 시작 시 플레이어와 적에게 각각 주저를 {stacks} 부여합니다. 이번 전투 동안 유지됩니다.|At the start of each turn, apply {stacks} Hesitation to the player and each enemy. Lasts for this battle.
+HesitationBuffDesc|받는 피해가 {percent}% 증가합니다. 턴이 지나도 줄어들지 않습니다.|Increases damage taken by {percent}%. Does not decrease over turns.
 relicOn|켜짐 (클릭해서 끄기)|On (click to turn off)
 relicOff|꺼짐 (클릭해서 켜기)|Off (click to turn on)
 rewards|전투 보상|Battle rewards
@@ -83,7 +86,5 @@ ArtBomb|예술 폭탄|Art Bomb
 ArtBombDesc|폭탄. 폭발할 때 남아 있는 다른 장애물 하나마다 피해량이 1.5배가 됩니다.|Bomb. Its explosion damage is multiplied by 1.5 for each other obstacle remaining on the board.
 Trash|휴지통|Trash
 TrashDesc|삭제된 카드가 모이는 곳입니다. 일반 드로우로는 돌아오지 않습니다.|Deleted cards go here. They do not return through normal draws.
-Draw|드로우|Draw
-DrawDesc|뽑을 카드 더미에서 카드를 손패로 가져옵니다.|Take cards from the draw pile into your hand.
 Reuse|재사용|Reuse
 ReuseDesc|같은 카드를 다시 사용해 이동과 효과를 반복합니다. 가능한 이동과 카드의 재사용 조건을 따릅니다.|Play the same card again, repeating its movement and effects according to its movement and reuse conditions.

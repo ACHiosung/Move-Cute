@@ -31,15 +31,17 @@ namespace MoveCute
                 boardFrame.GetWorldCorners(boardTargetCorners);
                 var bottomLeft = root.InverseTransformPoint(boardTargetCorners[0]);
                 var topRight = root.InverseTransformPoint(boardTargetCorners[2]);
-                enemies.GetWorldCorners(boardTargetCorners);
-                float enemyRight = root.InverseTransformPoint(boardTargetCorners[2]).x;
                 float raisedCardTop = root.InverseTransformPoint(hand.TransformPoint(
                     new Vector3(0, hand.rect.yMax + BattleHandView.SelectionLift))).y;
-                // Center the stroke in the remaining gap, then use the same spacing on every side.
+                // Match the bottom clearance on the top and left. Use the HP bar gap on the right.
                 float centerPadding = Mathf.Max(0, (bottomLeft.y - raisedCardTop) * 0.5f);
-                float padding = centerPadding + BattleTargetFrame.Thickness * 0.5f;
+                float halfStroke = BattleTargetFrame.Thickness * 0.5f;
+                float padding = centerPadding + halfStroke;
+                float right = topRight.x + padding;
+                foreach (var view in unitViews.Values)
+                    right = Mathf.Max(right, root.InverseTransformPoint(view.BoardTargetRight).x + halfStroke);
                 boardTargetArea.position = root.TransformPoint(new Vector3(bottomLeft.x - padding, topRight.y + padding));
-                boardTargetArea.sizeDelta = new Vector2(Mathf.Max(topRight.x, enemyRight) - bottomLeft.x + padding * 2,
+                boardTargetArea.sizeDelta = new Vector2(right - bottomLeft.x + padding,
                     topRight.y - bottomLeft.y + padding * 2);
             }
             if (boardTargetArea && boardTargetArea.gameObject.activeSelf != visible)

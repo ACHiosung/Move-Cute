@@ -198,6 +198,12 @@ namespace MoveCute
             return AwaitableUtil.Completed();
         }
 
+        public Awaitable StatusRemoved(Unit target, string statusId)
+        {
+            RefreshAll();
+            return AwaitableUtil.Completed();
+        }
+
         public Awaitable PlayerHealed(int amount)
         {
             RefreshAll();
