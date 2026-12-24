@@ -396,7 +396,7 @@ namespace MoveCute
 
         void RefreshHud()
         {
-            hud.text = $"턴 {ctx.Turn}/{ctx.Config.turnLimit}   HP {ctx.Player.Hp}/{ctx.Player.MaxHp}   에너지 {ctx.Energy}/{ctx.MaxEnergy}\n" +
+            hud.text = $"턴 {ctx.Turn}/{ctx.TurnLimit}   HP {ctx.Player.Hp}/{ctx.Player.MaxHp}   에너지 {ctx.Energy}/{ctx.MaxEnergy}\n" +
                        $"드로우 {ctx.Piles.Draw.Count} / 묘지 {ctx.Piles.Discard.Count} / 휴지통 {ctx.Piles.Trash.Count}";
             log.text = string.Join("\n", ctx.Logs.Skip(Mathf.Max(0, ctx.Logs.Count - 12)));
         }

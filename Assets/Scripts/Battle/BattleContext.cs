@@ -9,7 +9,7 @@ namespace MoveCute
     public class BattleConfig
     {
         public int handSize = 6;
-        [Tooltip("제한 턴 수. 추후 적/전투별 데이터로 이동 가능")]
+        [Tooltip("기본 제한 턴 수. 적 에셋의 turnLimit이 0보다 크면 그 값을 쓴다")]
         public int turnLimit = 3;
         [Tooltip("순간이동 HP 소모 = 최대 HP의 이 비율(%), 소수점 내림")]
         public int teleportHpPercent = 10;
@@ -58,8 +58,11 @@ namespace MoveCute
         public int Energy;
         public int MaxEnergy;
         public int Turn;
+        /// <summary>이 전투의 제한 턴 수. 적 에셋의 turnLimit(가장 큰 값), 모두 0이면 Config.turnLimit.</summary>
+        public readonly int TurnLimit;
         public int TeleportsThisTurn;
         public BattlePhase Phase { get; private set; } = BattlePhase.NotStarted;
+
         public bool IsOver => Phase is BattlePhase.Won or BattlePhase.Lost;
         /// <summary>플레이어 입력을 받을 수 있는 상태. 해결 중이거나 전투가 끝났으면 false.</summary>
         public bool CanAct => Phase == BattlePhase.PlayerAction;
@@ -79,7 +82,12 @@ namespace MoveCute
             Board = new Board(run.BoardSize, run.Rng);
             if (BattleTestOptions.BoardSize > 0) Board = new Board(BattleTestOptions.BoardSize, run.Rng);   // [TestingTools] 보드 크기 고정
             Piles = new CardPiles(run.Rng);
-            foreach (var e in enemies) Enemies.Add(e.CreateEnemy());
+            foreach (var e in enemies)
+            {
+                Enemies.Add(e.CreateEnemy());
+                TurnLimit = Mathf.Max(TurnLimit, e.turnLimit);
+            }
+            if (TurnLimit <= 0) TurnLimit = config.turnLimit;
         }
 
         // ════════════════════ 조회 ════════════════════
@@ -131,7 +139,7 @@ namespace MoveCute
             Turn++;
             TeleportsThisTurn = 0;
             Energy = MaxEnergy;
-            Log($"── 턴 {Turn}/{Config.turnLimit} 시작 ──");
+            Log($"── 턴 {Turn}/{TurnLimit} 시작 ──");
             await Presenter.TurnStarted(Turn);
             await Presenter.EnergyChanged(Energy);
 
@@ -268,7 +276,7 @@ namespace MoveCute
             Phase = BattlePhase.Resolving;
             try
             {
-                bool lastTurn = Turn >= Config.turnLimit;
+                bool lastTurn = Turn >= TurnLimit;
                 if (BattleTestOptions.InfiniteTurns) lastTurn = false;   // [TestingTools] 턴 수 무한
 
                 // 1. 턴 종료 효과 정산

@@ -33,6 +33,7 @@ relic.ignore_last_lock_moves.name,잠금 뒤 이동 생략,Lock Suffix Skip
 relic.ignore_last_lock_moves.desc,잠금 카드의 해금 조건에서 마지막 {moveCount}개 이동을 무시합니다. 모두 생략되면 즉시 해금합니다.,Ignore the last {moveCount} moves of locked card unlock sequences. Unlock immediately if all moves are skipped.
 # 적: enemy.<id>.name,,
 enemy.gravekeeper.name,묘지기,Gravekeeper
+enemy.zombie.name,좀비,Zombie
 # 장애물: obstacle.<id>.name,,
 obstacle.tombstone.name,묘비,Tombstone
 obstacle.bomb.name,폭탄,Bomb
@@ -88,6 +89,15 @@ status.movecute.name,MOVE CUTE,MOVE CUTE
 status.demotivation.name,의욕 상실,Demotivation
 status.painimmunity.name,무통증,Pain Immunity
 status.tension.name,긴장감,Tension
+# 타일 효과 발동 조건 (적 예고 설명): trigger.<이름 소문자>.desc,,
+trigger.turnendstanding.desc,턴 종료 시 플레이어가 이 타일에 있다면,If the player is on this tile at the end of the turn
+trigger.pass.desc,플레이어가 이 타일을 지나갈 때,When the player passes this tile
+trigger.arrive.desc,플레이어가 이 타일에서 멈췄다면,If the player stops on this tile
+# 적 효과 설명 (적 예고 설명): effect.<효과 이름 소문자>.desc,,
+effect.damageplayer.desc,피해를 {amount} 받습니다.,Take {amount} damage.
+effect.gainmorale.desc,적이 사기를 {amount} 얻습니다.,The enemy gains {amount} morale.
+effect.painimmunity.desc,적이 무통증을 얻습니다.,The enemy gains Pain Immunity.
+effect.multiplymorale.desc,적의 사기가 {multiplier}배가 됩니다.,The enemy's morale is multiplied by {multiplier}.
 # 폭탄·주저 카드와 유물 추가 (서재호),,
 card.artbomb.name,예술은 폭발이다,Art Is an Explosion
 card.artbomb.desc,무작위 빈 타일에 예술 폭탄을 설치합니다.,Place an Art Bomb on a random empty tile.
