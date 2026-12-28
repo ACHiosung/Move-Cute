@@ -7,6 +7,7 @@ namespace MoveCute
     public partial class BattleScreenUI
     {
         IEnumerable<CardInstance> openPile;
+        CardInstance inspectedBrowserCard;
 
         void ConfigureBrowserCloseButton(Button button)
         {
@@ -56,6 +57,7 @@ namespace MoveCute
             if (ctx == null || (!M.CanInput && !rewardScreenActive && pick == null)) return;
             if (pick == null) ClearSelection();
             else CloseKeyword();
+            inspectedBrowserCard = null;
             viewedCards = hideOrder ? pile.OrderBy(c => c.Data.id, System.StringComparer.Ordinal)
                 .ThenBy(c => string.Join(",", c.Moves.Select(d => (int)d)), System.StringComparer.Ordinal)
                 .ThenBy(c => string.Join(",", c.Keywords.Select(k => k.ToString()).OrderBy(n => n, System.StringComparer.Ordinal)), System.StringComparer.Ordinal)
@@ -70,6 +72,8 @@ namespace MoveCute
         void CloseCardBrowser()
         {
             openPile = null;
+            inspectedBrowserCard = null;
+            CloseKeyword();
             modal.gameObject.SetActive(false);
             if (hoveredInfoOwner is Button owner && owner.transform.IsChildOf(modal)) EndInfoHover(owner);
             RestorePanel();

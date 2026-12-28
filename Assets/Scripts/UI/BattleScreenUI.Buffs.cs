@@ -6,13 +6,13 @@ namespace MoveCute
 {
     public partial class BattleScreenUI
     {
-        [Header("전투 버프 아이콘 (MOVE CUTE, 의욕 상실, 꽃단장)")]
-        public Sprite[] battleBuffIcons = new Sprite[3];
+        [Header("전투 상태 아이콘 (MOVE CUTE, 의욕 상실, 꽃단장, 긴장감, 주저)")]
+        public Sprite[] battleBuffIcons = new Sprite[5];
 
         static readonly string[] BattleBuffIds =
-            { StatusIds.MoveCute, StatusIds.Demotivation, StatusIds.HesitationBoost };
+            { StatusIds.MoveCute, StatusIds.Demotivation, StatusIds.HesitationBoost, StatusIds.Tension, StatusIds.Hesitation };
         static readonly string[] BattleBuffNameKeys =
-            { "card.movecute.name", "card.demotivate.name", "card.primp.name" };
+            { "card.movecute.name", "card.demotivate.name", "card.primp.name", "status.tension.name", "status.hesitation.name" };
         const float BuffIconSize = 48f, BuffIconGap = 8f;
         RectTransform battleBuffRoot;
         readonly List<BuffIcon> battleBuffViews = new();
@@ -165,9 +165,11 @@ namespace MoveCute
         void ShowBattleBuffInfo(int index)
         {
             int stacks = ctx.GetStatusStacks(ctx.Player, BattleBuffIds[index]);
+            int percentPerStack = BattleBuffIds[index] == StatusIds.Hesitation
+                ? BattleContext.HesitationPercentPerStack : BattleContext.HesitationBoostPercentPerStack;
             string description = T(BattleBuffIds[index] + "BuffDesc")
                 .Replace("{stacks}", stacks.ToString())
-                .Replace("{percent}", ((long)stacks * BattleContext.HesitationBoostPercentPerStack).ToString());
+                .Replace("{percent}", ((long)stacks * percentPerStack).ToString());
             ShowInformation(Loc.Get(BattleBuffNameKeys[index]), description);
         }
 

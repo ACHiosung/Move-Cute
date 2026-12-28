@@ -33,8 +33,6 @@ namespace MoveCute
         public Button Button => button;
         public Font KeywordFont;
         public Func<string, string> KeywordName;
-        public Action<string, RectTransform> KeywordEntered;
-        public Action KeywordExited;
 
         public static List<string> AddedKeywordKeys(CardInstance value) =>
             value.Keywords.Where(keyword => !value.Data.keywords.Any(
@@ -189,6 +187,7 @@ namespace MoveCute
                     icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = icon.rectTransform.pivot = Vector2.right;
                     icon.rectTransform.sizeDelta = Vector2.one * DirectionSize;
                     icon.color = new Color(0.87f, 0.92f, 0.98f);
+                    icon.raycastTarget = false;
                     var label = new GameObject("Label", typeof(RectTransform), typeof(Text)).GetComponent<Text>();
                     label.rectTransform.SetParent(icon.transform, false);
                     label.rectTransform.anchorMin = Vector2.zero;
@@ -199,7 +198,6 @@ namespace MoveCute
                     label.alignment = TextAnchor.MiddleCenter;
                     label.color = new Color(0.10f, 0.16f, 0.23f);
                     label.raycastTarget = false;
-                    icon.gameObject.AddComponent<BattleScreenPointer>().Exit = () => KeywordExited?.Invoke();
                     keywordIcons.Add(icon);
                 }
                 var image = keywordIcons[i];
@@ -211,7 +209,6 @@ namespace MoveCute
                 text.font = KeywordFont;
                 string name = KeywordName?.Invoke(key) ?? key;
                 text.text = System.Globalization.StringInfo.GetNextTextElement(name);
-                image.GetComponent<BattleScreenPointer>().Enter = () => KeywordEntered?.Invoke(key, image.rectTransform);
                 image.gameObject.SetActive(true);
                 image.transform.SetAsLastSibling();
             }

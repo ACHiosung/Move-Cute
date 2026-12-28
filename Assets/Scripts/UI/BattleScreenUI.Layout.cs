@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -18,6 +19,8 @@ namespace MoveCute
         public Button energyButton;
         public Text detailName, detailMeta, detailMoves, detailDescription, helpText, keywordText;
         public Image detailArt;
+        [Tooltip("타일 위에 타일 효과 글자(턴 종료 / 무통증 +1 등)를 쓸지. 지금은 끔: 설명은 타일을 눌러 왼쪽 패널에서 본다. 장애물 이름·HP와 타일 색은 그대로")]
+        public bool showTileEffectText;
         public RectTransform keywordPanel;
         public Text modalTitle;
         public ScrollRect cardBrowserScroll;
@@ -41,6 +44,8 @@ namespace MoveCute
         string openKeyword;
         object hoveredInfoOwner;
         Action hoveredInfoDisplay;
+        /// <summary>눌러서 설명을 띄워 둔 칸 (InspectTile). 선택 해제(ClearSelection)·카드 선택 시 비운다.</summary>
+        Vector2Int? inspectedTile;
         bool teleportMode;
         List<CardInstance> viewedCards;
         static Dictionary<string, string[]> words;
@@ -150,6 +155,7 @@ namespace MoveCute
         {
             CloseKeyword();
             selectedCard = null;
+            inspectedTile = null;
             energyPreviewCard = null;
             RefreshEnergyStrip();
             teleportMode = false;
@@ -181,21 +187,41 @@ namespace MoveCute
             if (openKeyword == null) display();
         }
 
-        void EndInfoHover(object owner, bool restore = true)
+        void EndInfoHover(object owner)
         {
             if (!ReferenceEquals(hoveredInfoOwner, owner)) return;
             hoveredInfoOwner = null;
             hoveredInfoDisplay = null;
-            if (restore) RestorePanel();
+            RestorePanel();
         }
 
         void RestorePanel()
         {
             if (openKeyword != null) return;
             if (hoveredInfoDisplay != null) hoveredInfoDisplay();
+            else ShowDefaultPanel();
+        }
+
+        /// <summary>
+        /// 마우스를 올린 것이 없을 때의 패널. 위에서부터 먼저 맞는 것 하나만 보인다.
+        /// 무엇을 먼저 보일지 바꿀 때는 이 순서만 고친다.
+        /// </summary>
+        void ShowDefaultPanel()
+        {
+            if (modal.gameObject.activeSelf && inspectedBrowserCard != null) ShowCard(inspectedBrowserCard);
             else if (selectedCard != null) ShowCard(selectedCard);
+            else if (ShowInspectedTile()) { }
             else if (rewardScreenActive) ShowInformation(T("rewards"), T("rewardHelp"));
             else ShowHelp();
+        }
+
+        /// <summary>눌러 둔 칸의 설명을 다시 띄운다. 칸에 보여 줄 게 없어졌으면(전투 끝 등) 눌러 둔 칸을 비우고 false.</summary>
+        bool ShowInspectedTile()
+        {
+            if (!inspectedTile.HasValue) return false;
+            if (ShowTileInfo(inspectedTile.Value)) return true;
+            inspectedTile = null;
+            return false;
         }
 
         void ShowInformation(string title, string description)
@@ -243,7 +269,7 @@ namespace MoveCute
         {
             var terms = new List<BattleKeywordDescription.Term>();
             foreach (string key in new[] { "AutoLock", "ChainBomb", "ArtBomb", "GunpowderKeg", "Hesitation",
-                "Unlock", "Lock", "Delete", "Dash", "Retain", "Free", "Bomb", "Trash", "Draw", "Reuse" })
+                "Unlock", "Lock", "Delete", "Dash", "Retain", "Free", "Bomb", "Trash", "Reuse" })
                 terms.Add(new BattleKeywordDescription.Term(key, T(key)));
             if (Loc.Language == "en")
             {
@@ -253,8 +279,6 @@ namespace MoveCute
                 terms.Add(new BattleKeywordDescription.Term("ChainBomb", "chain bombs"));
                 terms.Add(new BattleKeywordDescription.Term("ArtBomb", "art bombs"));
             }
-            else
-                terms.Add(new BattleKeywordDescription.Term("Draw", "뽑습니다"));
             return terms;
         }
 
@@ -262,7 +286,7 @@ namespace MoveCute
         {
             keywordDescription = detailDescription.GetComponent<BattleKeywordDescription>();
             if (!keywordDescription) keywordDescription = detailDescription.gameObject.AddComponent<BattleKeywordDescription>();
-            keywordDescription.KeywordEntered = key => ShowKeyword(key, null);
+            keywordDescription.KeywordEntered = ShowKeyword;
             keywordDescription.KeywordExited = CloseKeyword;
             var detail = (RectTransform)detailPanelRoot;
             keywordButtonsRoot = new GameObject("Keywords", typeof(RectTransform)).GetComponent<RectTransform>();
@@ -313,7 +337,7 @@ namespace MoveCute
                 var rect = (RectTransform)button.transform;
                 rect.sizeDelta = new Vector2(buttonWidth, KeywordHeight);
                 var pointer = button.GetComponent<BattleScreenPointer>();
-                pointer.Enter = () => ShowKeyword(key, rect);
+                pointer.Enter = () => ShowKeyword(key);
                 pointer.Exit = CloseKeyword;
                 int row = i / KeywordsPerRow;
                 int rowEnd = Mathf.Min(keys.Count, (row + 1) * KeywordsPerRow);
@@ -379,8 +403,10 @@ namespace MoveCute
                 new Vector3(detail.rect.xMax + KeywordPanelGap, detail.rect.yMax));
         }
 
-        void ShowKeyword(string key, RectTransform _)
+        void ShowKeyword(string key)
         {
+            var clickedCard = modal.gameObject.activeSelf ? inspectedBrowserCard : selectedCard;
+            if (clickedCard == null || inspectedCard != clickedCard) return;
             openKeyword = key;
             keywordText.text = T(key + "Desc");
             keywordPanel.gameObject.SetActive(true);
@@ -415,14 +441,60 @@ namespace MoveCute
             pointer.Exit = () => { if (teleportMode) ghost.gameObject.SetActive(false); };
         }
 
+        /// <summary>
+        /// 타일 클릭 (대상 지정·순간이동 중이 아닐 때): 그 칸의 타일 효과 설명을 왼쪽 패널에 띄운다.
+        /// 같은 칸을 다시 누르거나, 보여 줄 게 없는 칸이면 닫는다. 빈 곳 클릭·우클릭·ESC로도 닫힌다 (ClearSelection).
+        /// </summary>
+        void InspectTile(Vector2Int pos)
+        {
+            if (inspectedTile == pos) { ClickAway(); return; }
+            inspectedTile = pos;
+            if (!ShowTileInfo(pos)) ClickAway();
+        }
+
+        /// <summary>
+        /// 칸 설명: 이번 턴에 걸린 타일 효과를 "발동 조건(색) + 효과" 문장으로, 끝에 상태 용어 설명.
+        /// 보여 줄 게 없으면 false.
+        /// </summary>
+        bool ShowTileInfo(Vector2Int pos)
+        {
+            if (ctx == null || ctx.IsOver) return false;
+            var tile = ctx.Board.Get(pos);
+            if (tile.Effects.Count == 0) return false;
+
+            var text = new StringBuilder();
+            var glossary = new List<string>();
+            foreach (var te in tile.Effects)
+            {
+                if (text.Length > 0) text.Append("\n\n");
+                text.Append($"<color=#{ColorUtility.ToHtmlStringRGB(TriggerColor(te.Trigger))}>{EffectText.Trigger(te.Trigger)}</color>");
+                text.Append($"\n{EffectText.Describe(te.Effects)}");
+                foreach (var line in te.Effects.Select(EffectText.StatusGlossary))
+                    if (line != null && !glossary.Contains(line)) glossary.Add(line);
+            }
+            foreach (var line in glossary) text.Append($"\n\n{line}");
+
+            ShowInformation(T("intent"), text.ToString());
+            return true;
+        }
+
+        /// <summary>눌러 둔 칸의 타일 효과가 바뀌면 설명을 다시 그린다 (턴 시작 등).</summary>
+        void RefreshInspectedTileInfo()
+        {
+            if (inspectedTile.HasValue && hoveredInfoDisplay == null) RestorePanel();
+        }
+
         void BindEnemy(Button button, Enemy enemy)
         {
             unitViews[button].SetArtwork(enemy.Data.sprite);
             BindTooltip(button, () =>
             {
                 int index = Array.IndexOf(enemyDescriptionIds, enemy.Data.id);
-                return (index >= 0 && index < enemyDescriptions.Length
-                    ? enemyDescriptions[index] : T("enemyHelp"));
+                string description = index >= 0 && index < enemyDescriptions.Length
+                    ? enemyDescriptions[index] : T("enemyHelp");
+                if (ctx.GetStatusStacks(enemy, StatusIds.PainImmunity) > 0)
+                    description += "\n\n" + Loc.Get("status.painimmunity.name") + "\n" + T("PainImmunityBuffDesc");
+                return description;
             }, () => enemy.DisplayName);
         }
 
@@ -478,12 +550,12 @@ namespace MoveCute
             RefreshEnergyStrip();
             if (languageChanged) endTurnLabel.text = T("turnEnd");
             // 첫 턴 전(Turn 0, 빙고판으로 시작 칸을 고르는 동안)에도 제한 턴을 넘겨 보이지 않게 자른다
-            int turns = ctx.IsOver ? 0 : Mathf.Clamp(ctx.Config.turnLimit - ctx.Turn + 1, 0, ctx.Config.turnLimit);
+            int turns = ctx.IsOver ? 0 : Mathf.Clamp(ctx.TurnLimit - ctx.Turn + 1, 0, ctx.TurnLimit);
             if (BattleTestOptions.InfiniteTurns) turns = -1;   // [TestingTools] 턴 수 무한
-            if (shownTurns != turns || shownTurnLimit != ctx.Config.turnLimit)
+            if (shownTurns != turns || shownTurnLimit != ctx.TurnLimit)
             {
-                shownTurns = turns; shownTurnLimit = ctx.Config.turnLimit;
-                turnsText.text = $"{turns} / {ctx.Config.turnLimit}";
+                shownTurns = turns; shownTurnLimit = ctx.TurnLimit;
+                turnsText.text = $"{turns} / {ctx.TurnLimit}";
             }
             if (turns < 0) turnsText.text = "∞";   // [TestingTools] 턴 수 무한
             if (shownDraw != ctx.Piles.Draw.Count || languageChanged)
@@ -535,6 +607,7 @@ namespace MoveCute
                 if (tileEffect.Trigger == TileTrigger.TurnEndStanding && tileEffect.Source == enemy)
                     foreach (var effect in tileEffect.Effects)
                         if (effect is GainMoraleEffect gain) bonus += gain.amount;
+                        else if (effect is MultiplyMoraleEffect multiply) bonus += multiply.Increase(enemy.Hp + bonus);
             view.SetMorale(enemy.Hp, bonus, enemy.MaxHp);
             view.SetStatuses(enemy.Statuses);
             view.SetTarget(pickable != null && pickable.Contains(enemy));
@@ -549,6 +622,10 @@ namespace MoveCute
             GainEnergyEffect e => $"{T("energy")} +{e.amount}",
             DrawCardsEffect e => $"{T("draw")} +{e.count}",
             AddStatusEffect e => $"{e.statusId} +{e.stacks}",
+            AddStatusToSelfEffect e => $"{Loc.Get($"status.{e.statusId.ToLowerInvariant()}.name", e.statusId)} +{e.stacks}",
+            MultiplyMoraleEffect e => $"{T("morale")} ×{e.multiplier}",
+            PainImmunityEffect => Loc.Get("status.painimmunity.name"),
+            TensionEffect e => $"{Loc.Get("status.tension.name")} +{e.stacks}",
             _ => effect?.GetType().Name.Replace("Effect", "") ?? ""
         };
 

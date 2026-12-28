@@ -136,6 +136,7 @@ namespace MoveCute
                 ctx.Teleport(pos).Forget();
                 return;
             }
+            if (pick == null && !teleportMode && !modal.gameObject.activeSelf) { InspectTile(pos); return; }
             ClickAway();
         }
 
@@ -146,6 +147,7 @@ namespace MoveCute
             if (pick != null) return;   // 대상 지정 중에는 다른 카드를 눌러도 무시한다
             if (modal.gameObject.activeSelf || !M.CanInput) return;
             teleportMode = false;
+            inspectedTile = null;
             selectedCard = card;
             ShowCard(card);
             Preview(card);
@@ -241,6 +243,7 @@ namespace MoveCute
         public Awaitable IntentDeclared(Enemy enemy)
         {
             RefreshEnemy(enemyViews[enemy], enemy);
+            RefreshInspectedTileInfo();
             return Punch(ViewOf(enemy), 0.15f);
         }
 
@@ -292,6 +295,12 @@ namespace MoveCute
         {
             RefreshUnit(target);
             Popup(target == ctx.Player ? playerMarker : ViewOf(target), $"{statusId} +{stacks}", Color.magenta);
+            return AwaitableUtil.Completed();
+        }
+
+        public Awaitable StatusRemoved(Unit target, string statusId)
+        {
+            RefreshUnit(target);
             return AwaitableUtil.Completed();
         }
 
@@ -373,12 +382,14 @@ namespace MoveCute
         public Awaitable TileEffectAdded(Vector2Int pos, TileEffect effect)
         {
             RefreshTile(pos);
+            RefreshInspectedTileInfo();
             return Punch(tiles[pos].transform, 0.12f);
         }
 
         public Awaitable TileEffectRemoved(Vector2Int pos, TileEffect effect)
         {
             RefreshTile(pos);
+            RefreshInspectedTileInfo();
             return AwaitableUtil.Completed();
         }
 
@@ -475,6 +486,7 @@ namespace MoveCute
             enemyViews.Clear();
             boardViews.Clear();
             unitViews.Clear();
+            inspectedTile = null;
 
             int n = ctx.Board.Size;
             board.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
@@ -496,13 +508,14 @@ namespace MoveCute
             {
                 var view = Instantiate(enemyPrefab, enemies);
                 view.gameObject.SetActive(true);
-                view.onClick.AddListener(() => { if (!TryConfirmBoardTarget() && !TryPick(e)) ClickAway(); });
+                view.onClick.AddListener(() => { if (!TryPick(e)) ClickAway(); });
                 enemyViews[e] = view;
                 unitViews.Add(view, view.GetComponent<BattleEnemyView>());
                 BindEnemy(view, e);
             }
 
             LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)board.transform);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(enemies);
             playerMarker.localScale = Vector3.one;
             playerMarker.position = tiles[ctx.Player.Pos].transform.position;
             lastEmptyEnergy = ctx.Energy <= 0;
@@ -549,8 +562,9 @@ namespace MoveCute
 
             var lines = new List<string>();
             if (tile.Occupant != null) lines.Add($"{tile.Occupant} {tile.Occupant.Hp}");
-            foreach (var te in tile.Effects)
-                lines.Add($"{TriggerName(te.Trigger)}\n{string.Join(" / ", te.Effects.Select(DescribeEffect))}");
+            if (showTileEffectText)   // 지금은 꺼 둠 (인스펙터에서 켤 수 있음). 효과 설명은 타일을 눌러 왼쪽 패널에서 본다
+                foreach (var te in tile.Effects)
+                    lines.Add($"{TriggerName(te.Trigger)}\n{string.Join(" / ", te.Effects.Select(DescribeEffect))}");
             boardViews[view].Render(color, string.Join("\n", lines));
         }
 
@@ -618,13 +632,6 @@ namespace MoveCute
 
         static void Paint(Button view, Color color) => view.image.color = color;
         static Text Label(Button view) => view.GetComponentInChildren<Text>();
-
-        static string IntentSummary(Enemy enemy)
-        {
-            var intent = enemy.CurrentIntent;
-            if (intent == null) return "";
-            return $"예고: 타일 {intent.tileEffects.Count} / 행동 {intent.turnEndActions.Count}";
-        }
 
         static string EffectName(Effect effect) => effect?.GetType().Name.Replace("Effect", "") ?? "-";
 

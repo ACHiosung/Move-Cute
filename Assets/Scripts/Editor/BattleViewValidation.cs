@@ -38,6 +38,16 @@ namespace MoveCute.UIEditor
                 tile.gameObject.SetActive(true);
                 Field<System.Collections.Generic.Dictionary<Vector2Int, Button>>("tiles").Add(ctx.Player.Pos, tile);
                 Field<System.Collections.Generic.Dictionary<Button, BattleTileView>>("boardViews").Add(tile, tile.GetComponent<BattleTileView>());
+                var enemyButton = Object.Instantiate(ui.enemyPrefab, ui.enemies);
+                enemyButton.gameObject.SetActive(true);
+                var enemyView = enemyButton.GetComponent<BattleEnemyView>();
+                Field<System.Collections.Generic.Dictionary<Button, BattleEnemyView>>("unitViews").Add(enemyButton, enemyView);
+                LayoutRebuilder.ForceRebuildLayoutImmediate(ui.enemies);
+                var bar = (RectTransform)enemyButton.transform.Find("Bar");
+                enemyView.SetStatuses(new[] { new Status(StatusIds.Hesitation, 1) });
+                var hesitation = (RectTransform)enemyButton.transform.Find("Hesitation");
+                float barRightX = root.InverseTransformPoint(bar.TransformPoint(new Vector3(bar.rect.xMax, 0))).x;
+                float hesitationLeftX = root.InverseTransformPoint(hesitation.TransformPoint(new Vector3(hesitation.rect.xMin, 0))).x;
 
                 foreach (string id in new[] { "counter", "chainbomb", "detonate" })
                 {
@@ -58,8 +68,6 @@ namespace MoveCute.UIEditor
                     var left = area.InverseTransformPoint(boardFrame.TransformPoint(boardFrame.rect.min));
                     var right = area.InverseTransformPoint(boardFrame.TransformPoint(boardFrame.rect.max));
                     Check(area.rect.Contains(left) && area.rect.Contains(right), "Confirmation area must surround the complete board.");
-                    var enemyPoint = area.InverseTransformPoint(ui.enemies.TransformPoint(new Vector3(ui.enemies.rect.xMax, 0)));
-                    Check(enemyPoint.x <= area.rect.xMax, "Confirmation area must extend across the enemy region.");
                     Check(area.GetSiblingIndex() < ui.modal.GetSiblingIndex(), "Card browsers must remain above the confirmation area.");
                     var bottomEdge = (RectTransform)area.Find("Bottom");
                     float borderY = root.InverseTransformPoint(bottomEdge.TransformPoint(bottomEdge.rect.center)).y;
@@ -74,11 +82,19 @@ namespace MoveCute.UIEditor
                     var rightEdge = (RectTransform)area.Find("Right");
                     float boardLeftX = root.InverseTransformPoint(boardFrame.TransformPoint(boardFrame.rect.min)).x;
                     float boardTopY = root.InverseTransformPoint(boardFrame.TransformPoint(boardFrame.rect.max)).y;
-                    float enemyRightX = root.InverseTransformPoint(ui.enemies.TransformPoint(new Vector3(ui.enemies.rect.xMax, 0))).x;
                     Check(Mathf.Abs(boardLeftX - root.InverseTransformPoint(leftEdge.TransformPoint(leftEdge.rect.center)).x - padding) < 0.01f &&
-                        Mathf.Abs(root.InverseTransformPoint(topEdge.TransformPoint(topEdge.rect.center)).y - boardTopY - padding) < 0.01f &&
-                        Mathf.Abs(root.InverseTransformPoint(rightEdge.TransformPoint(rightEdge.rect.center)).x - enemyRightX - padding) < 0.01f,
-                        "All four sides must use the same clearance.");
+                        Mathf.Abs(root.InverseTransformPoint(topEdge.TransformPoint(topEdge.rect.center)).y - boardTopY - padding) < 0.01f,
+                        "The top, left and bottom strokes must use the same clearance.");
+                    float borderX = root.InverseTransformPoint(rightEdge.TransformPoint(rightEdge.rect.center)).x;
+                    float areaRightX = root.InverseTransformPoint(area.TransformPoint(area.rect.max)).x;
+                    Check(Mathf.Abs(borderX - (barRightX + hesitationLeftX) * 0.5f) < 0.01f &&
+                        borderX - BattleTargetFrame.Thickness * 0.5f > barRightX && areaRightX < hesitationLeftX,
+                        "The right stroke and confirmation hit area must end in the gap before hesitation.");
+                    enemyView.SetStatuses(Array.Empty<Status>());
+                    Call("RefreshBoardTarget");
+                    Check(Mathf.Abs(root.InverseTransformPoint(area.TransformPoint(area.rect.max)).x - areaRightX) < 0.01f,
+                        "Hiding hesitation must keep the right edge in place.");
+                    enemyView.SetStatuses(new[] { new Status(StatusIds.Hesitation, 1) });
                     Check(root.InverseTransformPoint(area.TransformPoint(area.rect.min)).y > cardTopY,
                         "The confirmation area must not overlap a raised card.");
                     foreach (var frame in new[] { area, (RectTransform)tile.transform.Find("TargetFrame"),
@@ -108,12 +124,11 @@ namespace MoveCute.UIEditor
                 Call("Resolve", new object[] { null });
                 Check(cancelled.GetAwaiter().GetResult() == null && !Field<RectTransform>("boardTargetArea").gameObject.activeSelf,
                     "Cancelling must clear the large confirmation frame.");
-                var enemyButton = Object.Instantiate(ui.enemyPrefab, ui.enemies);
-                enemyButton.GetComponent<BattleEnemyView>().SetTarget(true);
+                enemyView.SetTarget(true);
                 var enemyFrame = (RectTransform)enemyButton.transform.Find("Art/TargetFrame");
                 Check(Mathf.Abs(((RectTransform)enemyFrame.Find("Top")).rect.height - BattleTargetFrame.Thickness) < 0.01f,
                     "Enemy targeting must use the same outline thickness as board, card and tile targeting.");
-                Debug.Log("Board target validation passed: all SelfTile cards, midpoint clearance, no raised-card overlap, uniform original thickness, effect selection and cancel.");
+                Debug.Log("Board target validation passed: all SelfTile cards, hesitation exclusion, midpoint clearance, no raised-card overlap, uniform original thickness, effect selection and cancel.");
             }
             finally { Object.DestroyImmediate(instance); Object.DestroyImmediate(enemy); }
         }
@@ -191,7 +206,71 @@ namespace MoveCute.UIEditor
                 }
             }
             finally { Object.DestroyImmediate(go); Object.DestroyImmediate(font); }
+            ValidateKeywordAccess();
             Debug.Log("Description keyword validation passed.");
+        }
+
+        static void ValidateKeywordAccess()
+        {
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(BattleScreenSceneBuilder.PrefabPath);
+            var instance = Object.Instantiate(source);
+            var data = ScriptableObject.CreateInstance<CardData>();
+            try
+            {
+                var ui = instance.GetComponent<BattleScreenUI>();
+                const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                void Call(string method, params object[] args) => typeof(BattleScreenUI).GetMethod(method, flags).Invoke(ui, args);
+                var terms = (System.Collections.Generic.List<BattleKeywordDescription.Term>)
+                    typeof(BattleScreenUI).GetMethod("DescriptionKeywordTerms", flags).Invoke(ui, null);
+                var spans = new System.Collections.Generic.List<BattleKeywordDescription.Span>();
+                const string drawText = "Draw 1 card. 드로우. 카드를 1장 뽑습니다.";
+                Check(BattleKeywordDescription.Format(drawText, terms, spans) == drawText && spans.Count == 0,
+                    "Draw instructions must remain plain text without keyword hit regions.");
+                Call("InitializeViews");
+                Call("InitializeKeywords");
+
+                var card = CardInstance.Create(data);
+                card.Keywords.Add(new Keyword_Retain());
+                var button = Object.Instantiate(ui.cardPrefab, ui.hand);
+                button.gameObject.SetActive(true);
+                var view = button.GetComponent<BattleCardView>();
+                bool clicked = false;
+                view.Bind(card, _ => clicked = true, null, null);
+                view.Render(null, null, Color.white, Array.Empty<Direction>(), Array.Empty<Sprite>(), false, false);
+                var icon = button.transform.Find("AddedKeyword");
+                Check(icon && icon.gameObject.activeSelf && !icon.GetComponent<Image>().raycastTarget &&
+                    !icon.GetComponentInChildren<Text>().raycastTarget && !icon.GetComponent<BattleScreenPointer>() &&
+                    button.image.raycastTarget, "The added keyword must remain visible and pass pointer input to the card.");
+                button.onClick.Invoke();
+                Check(clicked, "The card must retain its click action.");
+
+                Call("ShowCard", card);
+                var links = ui.detailDescription.GetComponent<BattleKeywordDescription>();
+                var detailKeyword = ui.detailDescription.transform.parent.Find("Keywords/Keyword").GetComponent<BattleScreenPointer>();
+                var pointer = new PointerEventData(null);
+                links.KeywordEntered("Lock");
+                detailKeyword.OnPointerEnter(pointer);
+                Check(!ui.keywordPanel.gameObject.activeSelf, "Previewing a card must not enable keyword explanations.");
+                detailKeyword.OnPointerExit(pointer);
+
+                typeof(BattleScreenUI).GetField("selectedCard", flags).SetValue(ui, card);
+                links.KeywordEntered("Lock");
+                Check(ui.keywordPanel.gameObject.activeSelf, "Selecting the card must enable inline keyword explanations.");
+                links.KeywordExited();
+                detailKeyword.OnPointerEnter(pointer);
+                Check(ui.keywordPanel.gameObject.activeSelf, "Selecting the card must enable added keywords in the detail panel.");
+                detailKeyword.OnPointerExit(pointer);
+
+                ui.modal.gameObject.SetActive(true);
+                detailKeyword.OnPointerEnter(pointer);
+                Check(!ui.keywordPanel.gameObject.activeSelf, "The hand selection must not enable keywords in the browser.");
+                detailKeyword.OnPointerExit(pointer);
+                Call("InspectBrowserCard", card);
+                detailKeyword.OnPointerEnter(pointer);
+                Check(ui.keywordPanel.gameObject.activeSelf, "Clicking a browser card must enable keywords in its detail panel.");
+                detailKeyword.OnPointerExit(pointer);
+            }
+            finally { Object.DestroyImmediate(instance); Object.DestroyImmediate(data); }
         }
 
         [MenuItem("MoveCute/UI/Validate Enemy Bounds")]
@@ -230,7 +309,9 @@ namespace MoveCute.UIEditor
                     var view = enemy.GetComponent<BattleEnemyView>();
                     view.SetStatuses(Array.Empty<Status>());
                     var hesitation = (RectTransform)enemy.transform.Find("Hesitation");
+                    var painImmunity = (RectTransform)enemy.transform.Find("PainImmunity");
                     Check(!hesitation.gameObject.activeSelf, "Initial zero hesitation must be hidden.");
+                    Check(!painImmunity.gameObject.activeSelf, "Inactive pain immunity must be hidden.");
                     view.SetStatuses(new[] { new Status(StatusIds.Hesitation, 1) });
                     Check(hesitation.gameObject.activeSelf, "Positive hesitation must be visible.");
                     float enemyLeft = enemyRect.TransformPoint(new Vector3(enemyRect.rect.xMin, 0, 0)).x;
@@ -240,8 +321,21 @@ namespace MoveCute.UIEditor
                         $"Enemy and hesitation must fit inside the background at canvas width {width}.");
                     Check(Mathf.Abs(enemyRect.TransformPoint(enemyRect.rect.center).x - center) < 0.1f,
                         "Showing hesitation must not move the enemy.");
+                    view.SetStatuses(new[] { new Status(StatusIds.Hesitation, 1), new Status(StatusIds.PainImmunity, 1) });
+                    Check(painImmunity.gameObject.activeSelf &&
+                        painImmunity.TransformPoint(painImmunity.rect.min).y > hesitation.TransformPoint(hesitation.rect.max).y,
+                        "Both status icons must be visible without overlapping.");
+                    var bar = (RectTransform)enemy.transform.Find("Bar");
+                    Check(painImmunity.TransformPoint(painImmunity.rect.min).x > bar.TransformPoint(bar.rect.max).x &&
+                        painImmunity.TransformPoint(painImmunity.rect.max).x <= backgroundRight,
+                        "Pain immunity must fit to the right of the morale bar, inside the background.");
+                    view.SetStatuses(new[] { new Status(StatusIds.PainImmunity, 1) });
+                    Check(!hesitation.gameObject.activeSelf && painImmunity.gameObject.activeSelf &&
+                        Mathf.Abs(painImmunity.TransformPoint(painImmunity.rect.center).y - bar.TransformPoint(bar.rect.center).y) < 0.01f,
+                        "Pain immunity alone must align with the morale bar.");
                     view.SetStatuses(new[] { new Status(StatusIds.Hesitation, 0) });
                     Check(!hesitation.gameObject.activeSelf, "Returning to zero must hide hesitation.");
+                    Check(!painImmunity.gameObject.activeSelf, "Removing pain immunity must hide its icon.");
                     Debug.Log($"Enemy bounds passed: canvas={width}, center={center}, backgroundRight={backgroundRight}, hesitationRight={hesitationRight}");
                 }
                 finally { Object.DestroyImmediate(instance); }
@@ -360,6 +454,114 @@ namespace MoveCute.UIEditor
             var battle = new BattleContext(run, new BattleConfig { turnLimit = turnLimit }, new[] { enemy });
             battle.StartBattle().GetAwaiter().GetResult();
             return battle;
+        }
+
+        [MenuItem("MoveCute/UI/Validate Enemy Statuses")]
+        public static void ValidateEnemyStatuses()
+        {
+            var data = ScriptableObject.CreateInstance<GravekeeperData>();
+            var whipData = ScriptableObject.CreateInstance<HesitationCountRelicData>();
+            bool originalMoraleOption = BattleTestOptions.InfiniteEnemyMorale;
+            bool originalHpOption = BattleTestOptions.InfinitePlayerHp;
+            try
+            {
+                BattleTestOptions.InfiniteEnemyMorale = false;
+                BattleTestOptions.InfinitePlayerHp = false;
+                data.startMorale = 100;
+                data.prayMorale = 0;
+                data.curseTiles = 0;
+                var run = new RunState(123);
+                var whip = (HesitationCountRelic)whipData.CreateRelic();
+                run.Relics.Add(whip);
+                var ctx = new BattleContext(run, new BattleConfig { turnLimit = 5 }, new[] { data, data, data });
+                ctx.StartBattle().GetAwaiter().GetResult();
+                var first = ctx.Enemies[0];
+                var second = ctx.Enemies[1];
+                var third = ctx.Enemies[2];
+                var immunity = new PainImmunityEffect();
+                immunity.Execute(ctx, new EffectSource(first), EffectTarget.None).GetAwaiter().GetResult();
+                immunity.Execute(ctx, new EffectSource(first), EffectTarget.None).GetAwaiter().GetResult();
+                Check(ctx.GetStatusStacks(first, StatusIds.PainImmunity) == 1, "Pain immunity must not stack.");
+                ctx.DealDamage(EffectSource.System, first, 5).GetAwaiter().GetResult();
+                ctx.DealDamage(EffectSource.System, second, 5).GetAwaiter().GetResult();
+                Check(first.Hp == 96 && second.Hp == 95, "Pain immunity must restore one morale per hit only to its holder.");
+                immunity.Execute(ctx, new EffectSource(third), EffectTarget.None).GetAwaiter().GetResult();
+                ctx.DealDamage(EffectSource.System, third, 100).GetAwaiter().GetResult();
+                Check(third.Hp == 0, "Pain immunity must not restore depleted morale.");
+
+                var tension = new TensionEffect { stacks = 2 };
+                tension.Execute(ctx, new EffectSource(second), EffectTarget.None).GetAwaiter().GetResult();
+                new TensionEffect().Execute(ctx, new EffectSource(second), EffectTarget.None).GetAwaiter().GetResult();
+                ctx.AddStatus(EffectSource.System, ctx.Player, StatusIds.Demotivation, 1).GetAwaiter().GetResult();
+                ctx.AddStatus(EffectSource.System, ctx.Player, StatusIds.HesitationBoost, 1).GetAwaiter().GetResult();
+                Check(ctx.GetStatusStacks(ctx.Player, StatusIds.Tension) == 3 &&
+                    ctx.GetStatusStacks(ctx.Player, StatusIds.Hesitation) == 0, "Tension stacks and activates at turn start.");
+                ctx.Events.TurnEnd.Add(() => ctx.DealDamage(EffectSource.System, first, 5));
+                ctx.EndTurn().GetAwaiter().GetResult();
+                Check(first.Hp == 92 && second.Hp == 95 && ctx.GetStatusStacks(first, StatusIds.PainImmunity) == 0,
+                    "Pain immunity must last through end-turn damage and then expire.");
+                Check(ctx.GetStatusStacks(ctx.Player, StatusIds.Hesitation) == 3 &&
+                    ctx.GetStatusStacks(first, StatusIds.Hesitation) == 3 &&
+                    ctx.GetStatusStacks(second, StatusIds.Hesitation) == 3 &&
+                    ctx.GetStatusStacks(third, StatusIds.Hesitation) == 0 && whip.Counter == 0,
+                    "Tension applies once to the player and each remaining enemy without triggering player reactions.");
+                Check(ctx.CalculateDamage(EffectSource.System, ctx.Player, 100) == 115 &&
+                    ctx.CalculateDamage(EffectSource.System, first, 100) == 118,
+                    "Hesitation increases player damage without the player's enemy-only boost.");
+                ctx.DamagePlayer(EffectSource.System, 20).GetAwaiter().GetResult();
+                Check(ctx.Player.Hp == run.MaxHp - 23, "Hesitation must affect actual player damage.");
+                ctx.DealDamage(EffectSource.System, second, 100).GetAwaiter().GetResult();
+                ctx.EndTurn().GetAwaiter().GetResult();
+                Check(ctx.GetStatusStacks(ctx.Player, StatusIds.Tension) == 3 &&
+                    ctx.GetStatusStacks(ctx.Player, StatusIds.Hesitation) == 6 &&
+                    ctx.GetStatusStacks(first, StatusIds.Hesitation) == 6 &&
+                    ctx.GetStatusStacks(second, StatusIds.Hesitation) == 3,
+                    "Tension persists after its source has zero morale.");
+                int before = first.Hp;
+                ctx.AddStatus(EffectSource.System, first, StatusIds.Hesitation, 1).GetAwaiter().GetResult();
+                Check(whip.Counter == 1 && first.Hp < before, "Other hesitation sources must still trigger player reactions.");
+                ValidateEnemyStatusDisplay(ctx, first);
+                Debug.Log("Enemy status validation passed: pain immunity, turn expiry, tension, player hesitation and existing reactions.");
+            }
+            finally
+            {
+                BattleTestOptions.InfiniteEnemyMorale = originalMoraleOption;
+                BattleTestOptions.InfinitePlayerHp = originalHpOption;
+                Object.DestroyImmediate(data);
+                Object.DestroyImmediate(whipData);
+            }
+        }
+
+        static void ValidateEnemyStatusDisplay(BattleContext ctx, Enemy enemy)
+        {
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(BattleScreenSceneBuilder.PrefabPath);
+            var instance = Object.Instantiate(source);
+            try
+            {
+                var ui = instance.GetComponent<BattleScreenUI>();
+                const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                typeof(BattleScreenUI).GetMethod("InitializeViews", flags).Invoke(ui, null);
+                typeof(BattleScreenUI).GetField("ctx", flags).SetValue(ui, ctx);
+                typeof(BattleScreenUI).GetMethod("RefreshBattleBuffs", flags).Invoke(ui, null);
+                var buffs = instance.transform.Find("BattleBuffs");
+                Check(buffs.Find("Tension").gameObject.activeSelf &&
+                    buffs.Find("Tension/Stacks").GetComponent<Text>().text == "3" &&
+                    buffs.Find("Hesitation").gameObject.activeSelf &&
+                    buffs.Find("Hesitation/Stacks").GetComponent<Text>().text == "6",
+                    "Player tension and hesitation must show separate stack counts.");
+
+                var button = Object.Instantiate(ui.enemyPrefab, ui.enemies);
+                button.gameObject.SetActive(true);
+                var view = button.GetComponent<BattleEnemyView>();
+                ctx.AddStatus(EffectSource.System, enemy, StatusIds.PainImmunity, 1).GetAwaiter().GetResult();
+                view.SetStatuses(enemy.Statuses);
+                var painImmunity = button.transform.Find("PainImmunity");
+                Check(painImmunity.gameObject.activeSelf, "Pain immunity must appear beside the enemy morale bar.");
+                ctx.RemoveStatus(enemy, StatusIds.PainImmunity).GetAwaiter().GetResult();
+                view.SetStatuses(enemy.Statuses);
+                Check(!painImmunity.gameObject.activeSelf, "Removing pain immunity must clear its display.");
+            }
+            finally { Object.DestroyImmediate(instance); }
         }
 
         static RectTransform Rect(string name, Transform parent, float width, float height)

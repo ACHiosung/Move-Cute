@@ -46,5 +46,11 @@ namespace MoveCute
 
         /// <summary>주저 효과 증가 버프 (플레이어): 수치 1당 주저 효과 +20% (BattleContext.HesitationMultiplier).</summary>
         public const string HesitationBoost = "HesitationBoost";
+
+        /// <summary>무통증 (적): 피해를 받고 사기가 남아 있으면 1 회복. 턴 종료 시 제거.</summary>
+        public const string PainImmunity = "PainImmunity";
+
+        /// <summary>긴장감 (플레이어): 턴 시작 시 플레이어와 적에게 수치만큼 주저 부여. 전투 동안 유지.</summary>
+        public const string Tension = "Tension";
     }
 }

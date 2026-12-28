@@ -148,7 +148,7 @@ namespace MoveCute
 
             GUILayout.BeginArea(new Rect(10, 10, 560, Screen.height - 20), GUI.skin.box);
 
-            GUILayout.Label($"턴 {ctx.Turn}/{ctx.Config.turnLimit}   에너지 {ctx.Energy}/{ctx.MaxEnergy}   " +
+            GUILayout.Label($"턴 {ctx.Turn}/{ctx.TurnLimit}   에너지 {ctx.Energy}/{ctx.MaxEnergy}   " +
                             $"HP {ctx.Player.Hp}/{ctx.Player.MaxHp}   [{ctx.Phase}]");
             foreach (var en in ctx.Enemies)
                 GUILayout.Label($"{en}: 사기 {en.Hp}  {string.Join(" ", en.Statuses)}");
