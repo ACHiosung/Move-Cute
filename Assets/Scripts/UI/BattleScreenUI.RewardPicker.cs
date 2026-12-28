@@ -66,8 +66,9 @@ namespace MoveCute
         void CloseRewardPicker()
         {
             if (!RewardPickerOpen) return;
-            if (hoveredInfoOwner is Button owner && owner.transform.IsChildOf(rewardPicker)) EndInfoHover(owner, false);
+            CloseKeyword();
             rewardPicker.gameObject.SetActive(false);
+            if (hoveredInfoOwner is Button owner && owner.transform.IsChildOf(rewardPicker)) EndInfoHover(owner);
         }
 
         void BindRewardPickerCard(Button button, CardInstance card)
