@@ -59,6 +59,7 @@ namespace MoveCute
         Vector2 playerMarkerSize, ghostMarkerSize;
         Vector4 playerRaycastPadding;
         readonly System.Random popupRandom = new();
+        double? bombSequenceStart;
 
         readonly Dictionary<Vector2Int, Button> tiles = new();
         readonly Dictionary<CardInstance, Button> cards = new();
@@ -389,6 +390,18 @@ namespace MoveCute
             return Punch(tiles[obstacle.Pos].transform, 0.25f);
         }
 
+        public Awaitable BombSequenceStarted()
+        {
+            bombSequenceStart = Time.unscaledTimeAsDouble;
+            return AwaitableUtil.Completed();
+        }
+
+        public Awaitable BombSequenceFinished()
+        {
+            bombSequenceStart = null;
+            return AwaitableUtil.Completed();
+        }
+
         /// <summary>재배치: 두 칸을 다시 그리고 함께 튕긴다. 플레이어가 옮겨졌으면 순간이동처럼 줄었다가 새 칸에서 커진다.</summary>
         public Awaitable TilesSwapped(Vector2Int a, Vector2Int b)
         {
@@ -615,23 +628,39 @@ namespace MoveCute
 
         // ════════════ 연출 헬퍼 ════════════
 
+        T AccelerateBombTween<T>(T tween) where T : Tween
+        {
+            if (bombSequenceStart is not double start) return tween;
+
+            void UpdateSpeed()
+            {
+                const float delay = 0.5f, rampDuration = 2f, initialSpeed = 1.5f, maxSpeed = initialSpeed * 4f;
+                float elapsed = (float)(Time.unscaledTimeAsDouble - start);
+                tween.timeScale = Mathf.Lerp(initialSpeed, maxSpeed, (elapsed - delay) / rampDuration);
+            }
+
+            UpdateSpeed();
+            return tween.OnUpdate(UpdateSpeed);
+        }
+
         Awaitable RecoilEnemy(RectTransform artwork)
         {
             const float distance = 40f;
             float startX = artwork.anchoredPosition.x;
-            return DOTween.Sequence()
+            var recoil = DOTween.Sequence()
                 .Append(artwork.DOAnchorPosX(startX + distance, D(0.1f)).SetEase(Ease.OutQuad))
                 .AppendInterval(D(0.1f))
                 .Append(artwork.DOAnchorPosX(startX, D(0.4f)).SetEase(Ease.InOutSine))
-                .SetLink(artwork.gameObject)
-                .ToAwaitable();
+                .SetLink(artwork.gameObject);
+            return AccelerateBombTween(recoil).ToAwaitable();
         }
 
         Awaitable Punch(Transform target, float seconds)
         {
             if (target == null) return AwaitableUtil.Completed();
             target.DOComplete();   // 이전 펀치가 남아 있으면 크기가 틀어지므로 먼저 끝낸다
-            return target.DOPunchScale(Vector3.one * 0.15f, D(seconds), 6).SetLink(target.gameObject).ToAwaitable();
+            var punch = target.DOPunchScale(Vector3.one * 0.15f, D(seconds), 6).SetLink(target.gameObject);
+            return AccelerateBombTween(punch).ToAwaitable();
         }
 
         Awaitable Banner(string message)
@@ -677,11 +706,12 @@ namespace MoveCute
         Sequence FloatPopup(Text text, float distance = 90f, float duration = 0.7f)
         {
             var rect = text.rectTransform;
-            return DOTween.Sequence()
+            var popup = DOTween.Sequence()
                 .Append(rect.DOLocalMoveY(rect.localPosition.y + distance, D(duration)))
                 .Join(text.DOFade(0f, D(duration)).SetEase(Ease.InQuad))
                 .OnComplete(() => Destroy(text.gameObject))
                 .SetLink(text.gameObject);
+            return AccelerateBombTween(popup);
         }
 
         void ShowStatusPopup(RectTransform subject, string name)
@@ -710,7 +740,7 @@ namespace MoveCute
             var rect = text.rectTransform;
             Vector3 origin = rect.localPosition;
             float apexTime = velocity.y / gravity;
-            DOTween.Sequence()
+            var popup = DOTween.Sequence()
                 .Append(DOVirtual.Float(0f, lifetime, D(lifetime), elapsed =>
                 {
                     rect.localPosition = origin + velocity * elapsed - Vector3.up * (0.5f * gravity * elapsed * elapsed);
@@ -718,6 +748,7 @@ namespace MoveCute
                 .Insert(D(apexTime), text.DOFade(0f, D(lifetime - apexTime)).SetEase(Ease.InQuad))
                 .OnComplete(() => Destroy(text.gameObject))
                 .SetLink(text.gameObject);
+            AccelerateBombTween(popup);
         }
 
         Vector3 SamplePopupPosition(RectTransform subject)

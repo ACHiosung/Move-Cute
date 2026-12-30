@@ -287,12 +287,7 @@ namespace MoveCute
                     if (IsOver) return;
                     await enemy.OnTurnEnd(this);
                 }
-                if (lastTurn)
-                {
-                    // 유물이 폭탄을 놓으면 같이 터지도록 장애물 처리 전에 알린다
-                    await Events.LastTurnEnd.Raise();
-                    await RunLastTurnObstacleEffects();
-                }
+                if (lastTurn) await RunBombSequence(RunLastTurnObstacleEffects);
                 await TickTileEffects();
                 if (IsOver) return;
 
@@ -385,12 +380,10 @@ namespace MoveCute
         /// <summary>처리 순서: lastTurnPriority 높은 것부터 (연계 폭탄 먼저), 같으면 보드 읽는 순서 (위쪽 줄 → 왼쪽부터).</summary>
         async Awaitable RunLastTurnObstacleEffects()
         {
-            var order = Obstacles
-                .OrderByDescending(o => o.Data.lastTurnPriority)
-                .ThenBy(o => Board.ReadingOrderKey(o.Pos))
-                .ToList();
-            foreach (var o in order)
-                await o.OnLastTurnEnd(this);
+            // 유물이 놓은 폭탄도 함께 터지도록 목록을 만들기 전에 이벤트를 실행한다.
+            await Events.LastTurnEnd.Raise();
+            foreach (var obstacle in Obstacle.InExplosionOrder(Obstacles, Board))
+                await obstacle.OnLastTurnEnd(this);
         }
 
         async Awaitable TickTileEffects()

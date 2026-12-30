@@ -8,6 +8,31 @@ namespace MoveCute
     /// <summary>상호작용 계약 — 보드 (담당: 보드/이동). 함수 이름·인자는 합의 없이 바꾸지 않는다.</summary>
     public partial class BattleContext
     {
+        bool resolvingBombSequence;
+        bool bombSequenceStarted;
+
+        // 여러 폭발이 한 타이머를 공유하며, 타이머는 첫 폭탄이 실제로 파괴될 때 시작한다.
+        internal async Awaitable RunBombSequence(Func<Awaitable> resolve)
+        {
+            if (resolvingBombSequence)
+            {
+                await resolve();
+                return;
+            }
+
+            resolvingBombSequence = true;
+            try { await resolve(); }
+            finally
+            {
+                resolvingBombSequence = false;
+                if (bombSequenceStarted)
+                {
+                    bombSequenceStarted = false;
+                    await Presenter.BombSequenceFinished();
+                }
+            }
+        }
+
         /// <summary>
         /// 플레이어 한 칸 이동 + Pass 타일 효과. 막혀 있으면 false (이동 안 함).
         /// 경계 이동이 켜져 있으면 보드 밖 대신 반대편 끝 칸으로 간다 (StepTarget). 이때도 dir 방향 한 칸 이동으로 친다.
@@ -107,6 +132,17 @@ namespace MoveCute
             if (IsOver || !Obstacles.Remove(o)) return;
             Board.Get(o.Pos).Occupant = null;
             Log($"{o} 파괴 {o.Pos}");
+            if (o.Data.isBomb) await RunBombSequence(() => ResolveObstacleDestruction(o));
+            else await ResolveObstacleDestruction(o);
+        }
+
+        async Awaitable ResolveObstacleDestruction(Obstacle o)
+        {
+            if (o.Data.isBomb && !bombSequenceStarted)
+            {
+                bombSequenceStarted = true;
+                await Presenter.BombSequenceStarted();
+            }
             await Presenter.ObstacleDestroyed(o);
             await Events.ObstacleDestroyed.Raise(o);
             await o.OnDestroyed(this);

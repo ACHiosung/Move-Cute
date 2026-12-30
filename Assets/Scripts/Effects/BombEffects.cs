@@ -91,8 +91,11 @@ namespace MoveCute
             var player = ctx.Player.Pos;
             var bombs = Obstacle.InExplosionOrder(
                 ctx.Obstacles.Where(o => o.Data.isBomb && Board.Distance(o.Pos, player) <= distance), ctx.Board);
-            foreach (var bomb in bombs)
-                if (ctx.Obstacles.Contains(bomb)) await ctx.DestroyObstacle(src, bomb);
+            await ctx.RunBombSequence(async () =>
+            {
+                foreach (var bomb in bombs)
+                    if (ctx.Obstacles.Contains(bomb)) await ctx.DestroyObstacle(src, bomb);
+            });
         }
     }
 }

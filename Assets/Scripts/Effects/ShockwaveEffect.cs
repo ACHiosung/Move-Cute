@@ -45,15 +45,18 @@ namespace MoveCute
                 .ToList();
 
             int broken = 0;
-            foreach (var o in hits)
+            await ctx.RunBombSequence(async () =>
             {
-                // 앞 장애물의 파괴 시 효과(폭발 등)로 이미 부서졌으면 건너뛴다
-                if (!ctx.Obstacles.Contains(o)) continue;
+                foreach (var o in hits)
+                {
+                    // 앞 장애물의 파괴 시 효과(폭발 등)로 이미 부서졌으면 건너뛴다
+                    if (!ctx.Obstacles.Contains(o)) continue;
 
-                // 반환되면 피해 연출, 피해 이벤트(유물 반응), 파괴와 파괴 시 효과까지 모두 끝나 있다
-                await ctx.DealDamage(src, o, damage);
-                if (o.Hp <= 0) broken++;
-            }
+                    // 반환되면 피해 연출, 피해 이벤트(유물 반응), 파괴와 파괴 시 효과까지 모두 끝나 있다
+                    await ctx.DealDamage(src, o, damage);
+                    if (o.Hp <= 0) broken++;
+                }
+            });
 
             // 부순 개수만큼 하위 효과 실행. 전투가 끝나면 ExecuteAll이 알아서 멈춘다
             for (int i = 0; i < broken; i++)
