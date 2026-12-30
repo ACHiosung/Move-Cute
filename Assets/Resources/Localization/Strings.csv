@@ -71,9 +71,11 @@ card.crouch.desc,적에게 주저를 {hesitation} 부여합니다.,Apply {hesita
 card.ptsd.name,PTSD,PTSD
 card.ptsd.desc,주저를 {hesitation} 부여합니다. 존재하는 폭탄마다 부여량이 2 증가합니다.,Apply {hesitation} Hesitation to an enemy. Applies {perBomb} more for each bomb on the board.
 card.reinforce.name,화력 보강,Reinforce Firepower
-card.reinforce.desc,무작위 빈 타일에 화약통을 설치합니다.,Place a Gunpowder Keg on a random empty tile.
+card.reinforce.desc,이번 전투 동안 폭탄의 기본 데미지가 {buff.bonus} 증가합니다.,"This battle, bombs deal {buff.bonus} more base damage."
 card.detonate.name,기폭,Detonate
 card.detonate.desc,폭탄 하나를 선택해 발동합니다. 무료.,Choose a bomb and detonate it.
+card.countdown.name,카운트다운,Countdown
+card.countdown.desc,모든 폭탄을 발동합니다.,Detonate every bomb.
 card.charm.name,애교부리기,Charm
 card.charm.desc,적에게 주저를 {hesitation} 부여합니다.,Apply {hesitation} Hesitation to an enemy.
 card.plead.name,애원,Plead
@@ -200,3 +202,5 @@ buff.fruitofeffort.name,노력의 결실,Fruit of Effort
 buff.fruitofeffort.desc,이번 전투 동안 카드가 해금되었을 때 뽑을 카드 더미에 있다면 패로 가져옵니다.,"This battle, when a card is unlocked while in the draw pile, put it into your hand."
 buff.worldsedge.name,세계의 경계,World's Edge
 buff.worldsedge.desc,보드 바깥으로 이동하려 할 때 반대편 끝 타일로 이동합니다. 카드로 주는 피해가 {percent}% 감소합니다.,"Moving off the board takes you to the tile on the opposite edge. Damage dealt by cards is reduced by {percent}%."
+buff.reinforce.name,화력 보강,Reinforce Firepower
+buff.reinforce.desc,이번 전투 동안 모든 폭탄의 기본 데미지가 수치당 {bonus} 증가합니다.,"This battle, every bomb deals {bonus} more base damage per stack."

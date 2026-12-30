@@ -5,6 +5,7 @@ namespace MoveCute
     /// <summary>
     /// 모든 폭탄의 기본 피해량을 bonus만큼 올리는 유물의 원본 데이터.
     /// 이벤트를 구독하지 않는다. 폭발할 때 BombExplosionEffect가 장착한 이 유물을 찾아 bonus를 더한다.
+    /// 버프로도 쓴다 (화력 보강: Assets/Data/Buffs/Buff_Reinforce). 이때는 bonus × 수치(Relic.Stacks)를 더한다.
     /// </summary>
     [CreateAssetMenu(menuName = "MoveCute/Relic/Bomb Damage", fileName = "Relic_BombDamage")]
     public class BombDamageRelicData : RelicData

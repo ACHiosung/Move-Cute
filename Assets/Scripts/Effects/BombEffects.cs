@@ -8,6 +8,7 @@ namespace MoveCute
     /// <summary>
     /// 폭탄 폭발 피해. 폭탄 장애물의 onDestroyed에 넣는다 (폭탄·연계 폭탄·예술 폭탄 공용).
     ///   기본 피해 = damage + 장착해서 켜 둔 폭탄 피해 유물(BombDamageRelic)의 bonus 합
+    ///             + 이번 전투에 걸린 폭탄 피해 버프(화력 보강)의 bonus × 수치
     ///             + 보드에 남은 장애물의 bombDamageBonus 합 (화약통 1개당 1)
     ///   다른 장애물 수 k = 지금 보드에 남은 장애물 수. onDestroyed에서는 자신과 앞서 터진 폭탄이 이미 빠져 있다
     ///   피해량 = 기본 피해 × multiplierPerOtherObstacle^k (공격 측 곱). 소수점은 피격 측 곱(주저 등)까지 곱한 뒤
@@ -41,7 +42,7 @@ namespace MoveCute
 
         Damage Amount(BattleContext ctx, int others, ObstacleData bomb)
         {
-            int baseDamage = damage + ctx.Run.Relics.OfType<BombDamageRelic>().Where(r => r.Enabled && r.AppliesTo(bomb)).Sum(r => r.Bonus)
+            int baseDamage = damage + ctx.Modifiers<BombDamageRelic>().Where(r => r.AppliesTo(bomb)).Sum(r => r.Bonus * r.Stacks)
                 + ctx.Obstacles.Sum(o => o.Data.bombDamageBonus);
             var amount = new Damage(baseDamage);
             for (int i = 0; i < others; i++) amount = amount.Multiply((decimal)multiplierPerOtherObstacle);
@@ -89,8 +90,24 @@ namespace MoveCute
         public override async Awaitable Execute(BattleContext ctx, EffectSource src, EffectTarget target)
         {
             var player = ctx.Player.Pos;
-            var bombs = Obstacle.InExplosionOrder(
-                ctx.Obstacles.Where(o => o.Data.isBomb && Board.Distance(o.Pos, player) <= distance), ctx.Board);
+            await DetonateAllBombsEffect.Detonate(ctx, src, o => Board.Distance(o.Pos, player) <= distance);
+        }
+    }
+
+    /// <summary>
+    /// 보드의 모든 폭탄(ObstacleData.isBomb: 폭탄·연계 폭탄·예술 폭탄)을 거리와 상관없이 터뜨린다 (카운트다운 카드).
+    /// 누가 설치했는지는 가리지 않는다. 순서는 마지막 턴 폭발과 같다 (Obstacle.InExplosionOrder).
+    /// </summary>
+    [Serializable]
+    public class DetonateAllBombsEffect : Effect
+    {
+        public override Awaitable Execute(BattleContext ctx, EffectSource src, EffectTarget target) =>
+            Detonate(ctx, src, _ => true);
+
+        /// <summary>조건에 맞는 폭탄을 차례로 터뜨린다. 앞의 폭발로 이미 부서진 폭탄은 건너뛴다.</summary>
+        public static async Awaitable Detonate(BattleContext ctx, EffectSource src, Func<Obstacle, bool> where)
+        {
+            var bombs = Obstacle.InExplosionOrder(ctx.Obstacles.Where(o => o.Data.isBomb && where(o)), ctx.Board);
             foreach (var bomb in bombs)
                 if (ctx.Obstacles.Contains(bomb)) await ctx.DestroyObstacle(src, bomb);
         }

@@ -23,9 +23,8 @@ MonoBehaviour:
   target: 2
   keywords:
   - rid: 320038321000001301
-  - rid: 320038321000001302
   effects:
-  - rid: 320038321000001310
+  - rid: 3496372894004150405
   behavior:
     rid: -2
   targetKinds: -1
@@ -37,10 +36,9 @@ MonoBehaviour:
     - rid: 320038321000001301
       type: {class: Keyword_Bomb, ns: MoveCute, asm: Assembly-CSharp}
       data: 
-    - rid: 320038321000001302
-      type: {class: Keyword_GunpowderKeg, ns: MoveCute, asm: Assembly-CSharp}
-      data: 
-    - rid: 320038321000001310
-      type: {class: PlaceObstacleEffect, ns: MoveCute, asm: Assembly-CSharp}
+    - rid: 3496372894004150405
+      type: {class: GrantBuffEffect, ns: MoveCute, asm: Assembly-CSharp}
       data:
-        obstacle: {fileID: 11400000, guid: dbb1769a2a0240a797930dd6e834d0ec, type: 2}
+        buff: {fileID: 11400000, guid: 35fe48e8b710fa64a8ca5c9d0ab90df0, type: 2}
+        stacks: 1
+        stackable: 1
