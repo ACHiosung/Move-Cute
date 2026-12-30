@@ -4,6 +4,17 @@ DemotivationBuffDesc|적에게 주저를 부여할 때마다 부여량 × {stack
 HesitationBoostBuffDesc|적이 보유한 주저의 효과가 {percent}% 증가합니다. 이번 전투 동안 유지됩니다.|Hesitation on enemies is {percent}% more effective. Lasts for this battle.
 PainImmunityBuffDesc|피해를 받고 사기가 남아 있으면 사기를 1 회복합니다. 턴이 끝날 때 사라집니다.|After taking damage, recover 1 morale if any morale remains. Expires at the end of the turn.
 TensionBuffDesc|턴 시작 시 플레이어와 적에게 각각 주저를 {stacks} 부여합니다. 이번 전투 동안 유지됩니다.|At the start of each turn, apply {stacks} Hesitation to the player and each enemy. Lasts for this battle.
+shop|상점|Shop
+shopRare|희귀|Rare
+shopUncommon|고급|Uncommon
+shopRelics|유물|Relics
+shopClose|상점 닫기|Close shop
+shopHelp|상품에 마우스를 올려 효과를 확인하고 클릭하여 구매하세요.|Hover to inspect an item and click to buy it.
+shopEmpty|진열된 상품이 없습니다.|No items on display.
+shopSoldOut|품절|Sold out
+shopConfirm|{item}을(를) 구매하시겠습니까?|Buy {item}?
+shopYes|예|Yes
+shopNo|아니오|No
 HesitationBuffDesc|받는 피해가 {percent}% 증가합니다. 턴이 지나도 줄어들지 않습니다.|Increases damage taken by {percent}%. Does not decrease over turns.
 relicOn|켜짐 (클릭해서 끄기)|On (click to turn off)
 relicOff|꺼짐 (클릭해서 켜기)|Off (click to turn on)

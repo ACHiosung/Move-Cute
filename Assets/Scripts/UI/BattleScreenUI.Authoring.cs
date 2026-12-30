@@ -1,10 +1,10 @@
-#if UNITY_EDITOR
 using UnityEngine;
 using UnityEngine.UI;
 namespace MoveCute
 {
     public partial class BattleScreenUI
     {
+#if UNITY_EDITOR
         public const float EnemyMoraleBottomInset = 30.6f / 700f;
 
         // Editor builder calls this once. All Images are serialized into the prefab,
@@ -181,6 +181,16 @@ namespace MoveCute
             RelativeText("Statuses", root, "", 0.06f, 0, 0.88f, 28.05f / 700f, 20);
         }
 
+        static void Contrast(Text text)
+        {
+            text.color = Color.white;
+            text.fontStyle = FontStyle.Bold;
+            var outline = text.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0, 0, 0, 0.95f);
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
+        }
+#endif
+
         static RectTransform NewRect(string name, Transform parent, float x, float y, float w, float h)
         {
             var rt = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
@@ -189,15 +199,6 @@ namespace MoveCute
             rt.anchoredPosition = new Vector2(x, -y);
             rt.sizeDelta = new Vector2(w, h);
             return rt;
-        }
-
-        static void Contrast(Text text)
-        {
-            text.color = Color.white;
-            text.fontStyle = FontStyle.Bold;
-            var outline = text.gameObject.AddComponent<Outline>();
-            outline.effectColor = new Color(0, 0, 0, 0.95f);
-            outline.effectDistance = new Vector2(1.5f, -1.5f);
         }
 
         static Image Box(string name, Transform parent, float x, float y, float w, float h, Color color)
@@ -241,6 +242,7 @@ namespace MoveCute
             rt.offsetMin = rt.offsetMax = Vector2.zero;
         }
 
+#if UNITY_EDITOR
         static Image RelativeBox(string name, Transform parent, float x, float y, float w, float h, Color color)
         {
             var image = Box(name, parent, 0, 0, 1, 1, color);
@@ -294,6 +296,6 @@ namespace MoveCute
             rewardChest.gameObject.SetActive(false);
             rewardOverlay.SetActive(false);
         }
+#endif
     }
 }
-#endif

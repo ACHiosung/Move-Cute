@@ -54,7 +54,7 @@ namespace MoveCute
             }
 
             // 대상 지정 중에도 더미를 볼 수 있다. 지정(빨간 테두리)과 선택한 카드는 그대로 두고 창만 연다.
-            if (ctx == null || (!M.CanInput && !rewardScreenActive && pick == null)) return;
+            if (ctx == null || (!M.CanInput && !ShopPanelOpen && !rewardScreenActive && pick == null)) return;
             if (pick == null) ClearSelection();
             else CloseKeyword();
             inspectedBrowserCard = null;

@@ -93,7 +93,7 @@ namespace MoveCute
                 Back();
                 return;
             }
-            if (keyboard == null || rewardScreenActive || modal.gameObject.activeSelf ||
+            if (keyboard == null || ShopPanelOpen || rewardScreenActive || modal.gameObject.activeSelf ||
                 resultPanel.activeSelf || listPick != null) return;
             for (int i = 0; i < HandShortcutKeys.Length; i++)
             {
@@ -217,6 +217,7 @@ namespace MoveCute
 
         public Awaitable BattleStarted(BattleContext c)
         {
+            CloseShopPanel();
             ctx = c;
             HideKeywords();
             ResetRewardScreen();

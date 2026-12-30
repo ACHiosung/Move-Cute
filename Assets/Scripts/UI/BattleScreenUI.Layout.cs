@@ -143,9 +143,11 @@ namespace MoveCute
 
         void Back()
         {
+            if (ShopConfirmationOpen) { CancelShopPurchase(); return; }
             if (openKeyword != null) { CloseKeyword(); return; }
             if (rewardScreenActive) { RewardBack(); return; }
             if (modal.gameObject.activeSelf) { CloseCardBrowser(); return; }
+            if (ShopPanelOpen) { CloseShopPanel(); return; }
             if (pick != null) Resolve(null);
             ClearSelection();
             RefreshTargets();
@@ -209,6 +211,11 @@ namespace MoveCute
         void ShowDefaultPanel()
         {
             if (modal.gameObject.activeSelf && inspectedBrowserCard != null) ShowCard(inspectedBrowserCard);
+            else if (ShopPanelOpen)
+            {
+                if (inspectedShopCard != null) ShowCard(inspectedShopCard);
+                else ShowInformation(T("shop"), T("shopHelp"));
+            }
             else if (selectedCard != null) ShowCard(selectedCard);
             else if (ShowInspectedTile()) { }
             else if (rewardScreenActive) ShowInformation(T("rewards"), T("rewardHelp"));
@@ -405,7 +412,8 @@ namespace MoveCute
 
         void ShowKeyword(string key)
         {
-            var clickedCard = modal.gameObject.activeSelf ? inspectedBrowserCard : selectedCard;
+            var clickedCard = modal.gameObject.activeSelf ? inspectedBrowserCard
+                : ShopPanelOpen ? inspectedShopCard : selectedCard;
             if (clickedCard == null || inspectedCard != clickedCard) return;
             openKeyword = key;
             keywordText.text = T(key + "Desc");

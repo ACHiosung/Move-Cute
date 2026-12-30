@@ -71,7 +71,7 @@ namespace MoveCute
                 if (ReferenceEquals(hoveredInfoOwner, view.Tile) && openKeyword == null) ShowCardBuffInfo(i);
             }
             battleBuffRoot.sizeDelta = new Vector2(visible * (BuffIconSize + BuffIconGap), BuffIconSize);
-            battleBuffRoot.gameObject.SetActive(visible > 0);
+            battleBuffRoot.gameObject.SetActive(!ShopPanelOpen && visible > 0);
         }
 
         /// <summary>
