@@ -282,6 +282,13 @@ namespace MoveCute
         public Awaitable Damaged(Unit target, int amount)
         {
             RefreshUnit(target);
+            if (target is Enemy enemy)
+            {
+                var artwork = unitViews[enemyViews[enemy]].ArtworkRect;
+                EnemyDamagePopup(artwork, amount);
+                return RecoilEnemy(artwork);
+            }
+
             var view = target == ctx.Player ? playerMarker : ViewOf(target);
             Popup(view, $"-{amount}", Color.red);
             return Punch(view, 0.25f);
@@ -289,7 +296,15 @@ namespace MoveCute
 
         public Awaitable MoraleChanged(Enemy enemy, int amount)
         {
-            RefreshEnemy(enemyViews[enemy], enemy);
+            RefreshUnit(enemy);
+            if (amount > 0)
+            {
+                var artwork = unitViews[enemyViews[enemy]].ArtworkRect;
+                var text = CreatePopup(artwork.TransformPoint(artwork.rect.center), $"+{amount} HP", Color.green);
+                FloatPopup(text);
+                return AwaitableUtil.Completed();
+            }
+
             Popup(ViewOf(enemy), $"{T("morale")} {amount:+0;-0;0}", new Color(1f, 0.6f, 0.2f));
             return Punch(ViewOf(enemy), 0.2f);
         }
@@ -586,6 +601,18 @@ namespace MoveCute
 
         // ════════════ 연출 헬퍼 ════════════
 
+        Awaitable RecoilEnemy(RectTransform artwork)
+        {
+            const float distance = 40f;
+            float startX = artwork.anchoredPosition.x;
+            return DOTween.Sequence()
+                .Append(artwork.DOAnchorPosX(startX + distance, D(0.1f)).SetEase(Ease.OutQuad))
+                .AppendInterval(D(0.1f))
+                .Append(artwork.DOAnchorPosX(startX, D(0.4f)).SetEase(Ease.InOutSine))
+                .SetLink(artwork.gameObject)
+                .ToAwaitable();
+        }
+
         Awaitable Punch(Transform target, float seconds)
         {
             if (target == null) return AwaitableUtil.Completed();
@@ -612,11 +639,17 @@ namespace MoveCute
         void Popup(Transform at, string message, Color color)
         {
             if (at == null) return;
+            FloatPopup(CreatePopup(at.position, message, color));
+        }
+
+        Text CreatePopup(Vector3 worldPosition, string message, Color color)
+        {
             var go = new GameObject("Popup", typeof(RectTransform), typeof(Text));
-            go.transform.SetParent(transform, false);
-            go.transform.position = at.position;
-            ((RectTransform)go.transform).sizeDelta = new Vector2(300, 60);
             var text = go.GetComponent<Text>();
+            var rect = text.rectTransform;
+            rect.SetParent(transform, false);
+            rect.position = worldPosition;
+            rect.sizeDelta = new Vector2(300, 60);
             text.font = hud.font;
             text.fontSize = 34;
             text.fontStyle = FontStyle.Bold;
@@ -624,12 +657,35 @@ namespace MoveCute
             text.color = color;
             text.text = message;
             text.raycastTarget = false;
+            return text;
+        }
 
+        void FloatPopup(Text text)
+        {
+            var rect = text.rectTransform;
             DOTween.Sequence()
-                .Append(go.transform.DOMoveY(at.position.y + 90f, D(0.7f)))
+                .Append(rect.DOLocalMoveY(rect.localPosition.y + 90f, D(0.7f)))
                 .Join(text.DOFade(0f, D(0.7f)).SetEase(Ease.InQuad))
-                .OnComplete(() => Destroy(go))
-                .SetLink(go);
+                .OnComplete(() => Destroy(text.gameObject))
+                .SetLink(text.gameObject);
+        }
+
+        void EnemyDamagePopup(RectTransform artwork, int amount)
+        {
+            const float launchSpeed = 360f, gravity = 1250f, lifetime = 0.72f;
+            var text = CreatePopup(artwork.TransformPoint(artwork.rect.center), $"-{amount} HP", Color.red);
+            var rect = text.rectTransform;
+            Vector3 origin = rect.localPosition;
+            float apexTime = launchSpeed / gravity;
+            DOTween.Sequence()
+                .Append(DOVirtual.Float(0f, lifetime, D(lifetime), elapsed =>
+                {
+                    float height = launchSpeed * elapsed - 0.5f * gravity * elapsed * elapsed;
+                    rect.localPosition = origin + Vector3.up * height;
+                }).SetEase(Ease.Linear))
+                .Insert(D(apexTime), text.DOFade(0f, D(lifetime - apexTime)).SetEase(Ease.InQuad))
+                .OnComplete(() => Destroy(text.gameObject))
+                .SetLink(text.gameObject);
         }
 
         Transform ViewOf(Unit unit) => unit switch

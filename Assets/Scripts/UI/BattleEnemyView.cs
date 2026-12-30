@@ -26,6 +26,7 @@ namespace MoveCute
 
         internal string HoveredStatusId { get; private set; }
         internal event Action StatusHoverChanged;
+        internal RectTransform ArtworkRect => artwork.rectTransform;
 
         internal Vector3 BoardTargetRight
         {
