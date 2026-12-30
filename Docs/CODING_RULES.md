@@ -196,7 +196,7 @@ protected override IntentData PlanIntent(BattleContext ctx)
 
 1. Project 창 `Assets/Data/Obstacles`에서 우클릭 → `Create > MoveCute > Obstacle > Basic`. 파일 이름은 `Obstacle_<Id>`.
 2. 인스펙터 입력
-   - `id`: 소문자 영문 (`bomb`). `nameKey` = `obstacle.<id>.name`
+   - `id`: 소문자 영문 (`bomb`). `nameKey` = `obstacle.<id>.name`, `descKey` = `obstacle.<id>.desc` (비워 두면 설명 없음. 문구의 `{damage}`는 `onDestroyed` 효과의 값). 카드 키워드로도 설명할 장애물이면 `Assets/Resources/ObstacleCatalog.asset`에 넣는다
    - `hp`: 이 값만큼 피해를 받으면 부서진다
    - `isBomb`: 폭탄이면 켠다 (폭탄 지정 카드·폭탄 유물이 이 값으로 찾는다)
    - `onDestroyed`: 부서질 때 실행할 효과. 효과의 대상 타일은 장애물이 있던 칸이다

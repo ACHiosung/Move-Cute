@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace MoveCute
@@ -8,6 +9,8 @@ namespace MoveCute
     {
         public string id;
         public string nameKey;
+        [Tooltip("설명 문구 키 (obstacle.<id>.desc). 비워 두면 설명 없음")]
+        public string descKey;
         public int hp = 5;
         public Sprite sprite;
 
@@ -28,6 +31,12 @@ namespace MoveCute
 
         /// <summary>현재 언어의 이름. 다국어 표에 없으면 에셋 이름.</summary>
         public string DisplayName => Loc.Get(nameKey, name);
+
+        /// <summary>
+        /// 현재 언어의 설명. descKey가 비어 있으면 빈 문자열. {이름}은 이 에셋과 onDestroyed 효과의 같은 이름 필드 값으로 바뀐다 (폭탄: {damage}).
+        /// 유물·버프로 바뀐 값이 아니라 에셋에 적힌 기본값이다.
+        /// </summary>
+        public string Description => string.IsNullOrEmpty(descKey) ? "" : Loc.Format(descKey, new object[] { this }.Concat(onDestroyed), "");
 
         [Tooltip("보드에 있는 동안 발동하는 모든 폭탄의 기본 피해에 더하는 값 (화약통 1). 여러 개면 합산")]
         public int bombDamageBonus;

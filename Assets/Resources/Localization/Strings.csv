@@ -37,8 +37,11 @@ enemy.zombie.name,좀비,Zombie
 # 장애물: obstacle.<id>.name,,
 obstacle.tombstone.name,묘비,Tombstone
 obstacle.bomb.name,폭탄,Bomb
+obstacle.bomb.desc,파괴되거나 마지막 턴 종료 시 폭발해 적에게 피해를 {damage} 줍니다.,"When destroyed or at the end of the final turn, explodes and deals {damage} damage to an enemy."
 obstacle.chainbomb.name,연계 폭탄,Chain Bomb
+obstacle.chainbomb.desc,파괴되거나 마지막 턴 종료 시 폭발해 적에게 피해를 {damage} 줍니다. 폭발 시 존재하는 다른 장애물의 개수만큼 반복합니다. 일반 폭탄보다 먼저 발동합니다.,"When destroyed or at the end of the final turn, explodes and deals {damage} damage to an enemy. Repeats once for each other obstacle on the board. Goes off before regular bombs."
 obstacle.artbomb.name,예술 폭탄,Art Bomb
+obstacle.artbomb.desc,파괴되거나 마지막 턴 종료 시 폭발해 적에게 피해를 {damage} 줍니다. 폭발 시 존재하는 다른 장애물 하나마다 피해량이 {multiplierPerOtherObstacle}배로 증가합니다. 다른 폭탄보다 먼저 발동합니다.,"When destroyed or at the end of the final turn, explodes and deals {damage} damage to an enemy. The damage is multiplied by {multiplierPerOtherObstacle} for each other obstacle on the board. Goes off before other bombs."
 card.examplecomplicate.name,예시로 만든 복잡한 카드,examplecomplicate
 card.examplecomplicate.desc,{shockwave.range} 거리 범위에 있는 장애물에 {shockwave.damage}의 데미지를 입힙니다.,godd
 card.givetrash.name,압축,zip

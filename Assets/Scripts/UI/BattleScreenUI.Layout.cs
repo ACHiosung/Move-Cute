@@ -353,7 +353,7 @@ namespace MoveCute
             keywordButtonsRoot.gameObject.SetActive(keys.Count > 0);
             if (openKeyword != null)
             {
-                keywordText.text = T(openKeyword + "Desc");
+                keywordText.text = KeywordDescription(openKeyword);
                 PositionKeywordPanel();
             }
         }
@@ -408,10 +408,17 @@ namespace MoveCute
             var clickedCard = modal.gameObject.activeSelf ? inspectedBrowserCard : selectedCard;
             if (clickedCard == null || inspectedCard != clickedCard) return;
             openKeyword = key;
-            keywordText.text = T(key + "Desc");
+            keywordText.text = KeywordDescription(key);
             keywordPanel.gameObject.SetActive(true);
             PositionKeywordPanel();
             keywordPanel.SetAsLastSibling();
+        }
+
+        /// <summary>키워드 설명. 폭탄처럼 장애물이면서 설명이 있으면 장애물 에셋의 설명을 쓴다 (피해 수치가 에셋과 늘 같다).</summary>
+        static string KeywordDescription(string key)
+        {
+            string obstacle = ObstacleCatalog.Find(key)?.Description;
+            return string.IsNullOrEmpty(obstacle) ? T(key + "Desc") : obstacle;
         }
 
         void CloseKeyword()
