@@ -10,7 +10,7 @@ namespace MoveCute
         [Min(0)] public int gold = 10;
         [Tooltip("HP 회복 보상 = (전투 시작 사기 - 끝날 때 사기)의 이 비율(%), 소수점 내림. 최대 HP를 넘으면 최대 HP도 늘어남")]
         [Min(0)] public int healingPercentOfMorale = 10;
-        [Tooltip("이긴 전투마다 주는 유물 수. 클릭 한 번에 모두 받고, 이미 가진 유물은 나오지 않는다")]
+        [Tooltip("이긴 전투마다 주는 유물 수. 하나씩 따로 받으며, 이미 가진 유물은 나오지 않는다")]
         [Min(0)] public int relicCount = 2;
         [Tooltip("켜면 후보 목록(RewardCatalog)에서 10장을 보여 주고 0~3장을 고른다. 끄면 예전 방식: cardPool에서 3장 중 1장")]
         public bool pickFromTen = true;
@@ -23,29 +23,28 @@ namespace MoveCute
         public int Gold { get; }
         public int Healing { get; }
         public IReadOnlyList<CardData> Cards { get; }
-        /// <summary>카드를 몇 장까지 고를 수 있는지. 예전 방식(3장 중 1장)은 1.</summary>
-        public int MaxCardPicks { get; }
-        /// <summary>10장 중 0~3장을 골라 한 번에 확정하는 방식인지 (ClaimRewardCards).</summary>
-        public bool PicksMany => MaxCardPicks > 1;
-        /// <summary>한 번에 모두 받는 유물. 줄 유물이 없으면 비어 있다.</summary>
+        /// <summary>10장 중에서 여러 장을 골라 한 번에 확정하는 방식인지 (ClaimRewardCards). 예전 방식(3장 중 1장)은 false.</summary>
+        public bool PicksMany { get; }
+        /// <summary>하나씩 받는 유물. 서로 겹치지 않는다. 줄 유물이 없으면 비어 있다.</summary>
         public IReadOnlyList<RelicData> Relics { get; }
         public bool GoldClaimed { get; internal set; }
         public bool HealingClaimed { get; internal set; }
         public bool CardResolved { get; internal set; }
-        public bool RelicsClaimed { get; internal set; }
+        internal readonly HashSet<RelicData> ClaimedRelics = new();
+        public bool IsRelicClaimed(RelicData relic) => ClaimedRelics.Contains(relic);
+        public bool RelicsClaimed => ClaimedRelics.Count >= Relics.Count;
         public bool Closed { get; internal set; }
         public bool HasRemaining => !GoldClaimed || !HealingClaimed || !CardResolved || !RelicsClaimed;
 
-        internal BattleRewards(int gold, int healing, List<CardData> cards, int maxCardPicks, List<RelicData> relics)
+        internal BattleRewards(int gold, int healing, List<CardData> cards, bool picksMany, List<RelicData> relics)
         {
             Gold = Mathf.Max(0, gold);
             Healing = Mathf.Max(0, healing);
             Cards = cards.AsReadOnly();
-            MaxCardPicks = maxCardPicks;
+            PicksMany = picksMany;
             Relics = relics.AsReadOnly();
             // 줄 것이 없는 항목은 이미 받은 것으로 둔다. 보상 목록은 받은 항목을 숨기므로 "HP 회복 +0" 같은 줄이 나오지 않는다
             HealingClaimed = Healing == 0;
-            RelicsClaimed = relics.Count == 0;
             CardResolved = cards.Count == 0;
         }
     }
@@ -67,7 +66,7 @@ namespace MoveCute
             {
                 if (Phase == BattlePhase.Won && Rewards == null)
                     Rewards = new BattleRewards(policy.gold, RewardHealingWithRelics(healing),
-                        DrawRewardCards(catalog.cards, BattleNumber), MaxRewardCardPicks, relics);
+                        DrawRewardCards(catalog.cards, BattleNumber), true, relics);
                 return AwaitableUtil.Completed();
             }
             IEnumerable<CardData> pool = policy.cardPool != null && policy.cardPool.Count > 0
@@ -86,7 +85,7 @@ namespace MoveCute
             {
                 var candidates = pool.Where(c => c != null).Distinct().ToList();
                 Rng.Shuffle(candidates);
-                Rewards = new BattleRewards(gold, RewardHealingWithRelics(healing), candidates.Take(3).ToList(), 1, relics);
+                Rewards = new BattleRewards(gold, RewardHealingWithRelics(healing), candidates.Take(3).ToList(), false, relics);
             }
             return AwaitableUtil.Completed();
         }
@@ -160,8 +159,15 @@ namespace MoveCute
 
         // ════════════════════ 카드 10장 중 0~3장 · 유물 ════════════════════
 
-        /// <summary>카드 보상 10장에서 고를 수 있는 최대 장수.</summary>
-        public const int MaxRewardCardPicks = 3;
+        /// <summary>카드 보상 10장에서 고를 수 있는 기본 최대 장수.</summary>
+        public const int BaseRewardCardPicks = 3;
+
+        /// <summary>
+        /// 지금 고를 수 있는 최대 장수. 켜진 팬레터(RewardCardPicksRelic)가 있으면 그 값까지 늘어난다.
+        /// 그때그때 계산하므로 보상으로 받은 팬레터도 아직 확정하지 않은 카드 보상에 바로 적용된다.
+        /// </summary>
+        public int RewardCardPicks => Mathf.Max(BaseRewardCardPicks,
+            Run.Relics.Where(r => r.Enabled).OfType<RewardCardPicksRelic>().Select(r => r.MaxPicks).DefaultIfEmpty(0).Max());
 
         /// <summary>
         /// 카드 보상 10장의 자리별 희귀도 (기획서 15장). 1번째: 1·3번째 전투는 고급, 그 밖에는 희귀. 2~4번째: 고급. 5~10번째: 일반.
@@ -203,10 +209,10 @@ namespace MoveCute
             return candidates.Take(count).ToList();
         }
 
-        /// <summary>고른 카드(0~MaxCardPicks장)를 덱에 넣고 카드 보상을 끝낸다. 후보에 없거나 겹치거나 너무 많으면 false.</summary>
+        /// <summary>고른 카드(0~RewardCardPicks장)를 덱에 넣고 카드 보상을 끝낸다. 후보에 없거나 겹치거나 너무 많으면 false.</summary>
         public Awaitable<bool> ClaimRewardCards(IReadOnlyList<CardData> picks)
         {
-            if (!CanClaimReward || Rewards.CardResolved || picks == null || picks.Count > Rewards.MaxCardPicks
+            if (!CanClaimReward || Rewards.CardResolved || picks == null || !Rewards.PicksMany || picks.Count > RewardCardPicks
                 || picks.Distinct().Count() != picks.Count || picks.Any(card => !Rewards.Cards.Contains(card)))
                 return AwaitableUtil.FromResult(false);
             Rewards.CardResolved = true;
@@ -214,12 +220,12 @@ namespace MoveCute
             return AwaitableUtil.FromResult(true);
         }
 
-        /// <summary>유물 보상을 모두 받는다. 다음 전투부터 Bind되어 발동한다.</summary>
-        public Awaitable<bool> ClaimRewardRelics()
+        /// <summary>유물 보상 하나를 받는다. 다음 전투부터 Bind되어 발동한다. 후보가 아니거나 이미 받았으면 false.</summary>
+        public Awaitable<bool> ClaimRewardRelic(RelicData relic)
         {
-            if (!CanClaimReward || Rewards.RelicsClaimed) return AwaitableUtil.FromResult(false);
-            Rewards.RelicsClaimed = true;
-            foreach (var data in Rewards.Relics) Run.Relics.Add(data.CreateRelic());
+            if (!CanClaimReward || !Rewards.Relics.Contains(relic) || !Rewards.ClaimedRelics.Add(relic))
+                return AwaitableUtil.FromResult(false);
+            Run.Relics.Add(relic.CreateRelic());
             return AwaitableUtil.FromResult(true);
         }
     }

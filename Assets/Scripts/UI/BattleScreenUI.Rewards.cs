@@ -21,7 +21,7 @@ namespace MoveCute
 
         void InitializeRewards()
         {
-            InitializeRewardRelics();   // 카드 버튼을 복제하므로 입력을 연결하기 전에
+            rewardListView.BuildScroll((RectTransform)rewardNextButton.transform);
             rewardOverlay.GetComponent<Image>().color = Color.clear;
             rewardChest.onClick.AddListener(OpenRewardList);
             rewardGoldButton.onClick.AddListener(() => ClaimGold().Forget());
@@ -32,8 +32,8 @@ namespace MoveCute
             BindTooltip(rewardChest, () => T("rewardHelp"), () => T("rewards"));
             BindTooltip(rewardGoldButton, () => $"{T("gold")} +{ctx.Rewards.Gold}", () => T("gold"));
             BindTooltip(rewardHealButton, () => $"HP +{ctx.Rewards.Healing}", () => T("healing"));
-            BindTooltip(rewardCardButton, () => ctx.Rewards.PicksMany ? string.Format(T("pickRewardsHelp"), ctx.Rewards.MaxCardPicks) : T("chooseRewardHelp"),
-                () => ctx.Rewards.PicksMany ? string.Format(T("cardRewardMany"), ctx.Rewards.MaxCardPicks) : T("cardReward"));
+            BindTooltip(rewardCardButton, () => ctx.Rewards.PicksMany ? string.Format(T("pickRewards"), ctx.RewardCardPicks) : T("chooseRewardHelp"),
+                () => ctx.Rewards.PicksMany ? T("cardRewardMany") : T("cardReward"));
         }
 
         void ResetRewardScreen()
@@ -54,6 +54,7 @@ namespace MoveCute
 
         void ShowRewardChest()
         {
+            rewardListView.ScrollToTop();
             rewardScreenActive = true;
             hoveredInfoOwner = null;
             hoveredInfoDisplay = null;
@@ -95,9 +96,9 @@ namespace MoveCute
         void RefreshRewardList()
         {
             var rewards = ctx.Rewards;
+            rewardListView.EnsureRelicRows(rewards.Relics.Count, BindRewardRelicRow);
             rewardListView.Render(rewards, $"{T("gold")} +{rewards.Gold}",
-                $"{T("healing")} +{rewards.Healing}", rewards.PicksMany ? string.Format(T("cardRewardMany"), rewards.MaxCardPicks) : T("cardReward"),
-                RewardRelicLabel(rewards));
+                $"{T("healing")} +{rewards.Healing}", rewards.PicksMany ? T("cardRewardMany") : T("cardReward"));
             RefreshScreenHud();
         }
 
@@ -135,8 +136,8 @@ namespace MoveCute
             }
             if (picksMany && OpenRewardPicker())
             {
-                ShowInformation(string.Format(T("cardRewardMany"), ctx.Rewards.MaxCardPicks),
-                    string.Format(T("pickRewardsHelp"), ctx.Rewards.MaxCardPicks));
+                ShowInformation(T("cardRewardMany"),
+                    string.Format(T("pickRewards"), ctx.RewardCardPicks));
                 return;
             }
             rewardCardsPanel.SetActive(true);

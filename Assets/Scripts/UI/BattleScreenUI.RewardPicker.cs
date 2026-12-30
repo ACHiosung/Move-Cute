@@ -9,18 +9,18 @@ namespace MoveCute
     /// 카드 보상 고르기 창 (10장 중 0~3장)과 유물 보상 줄.
     ///
     /// 덱/더미 보기 창(modal)을 처음 쓸 때 한 번 복제해서 쓴다 (BattleScreenUI.CardListPicker와 같은 방식). 프리팹과 씬은 고치지 않는다.
-    /// 카드를 누르면 빨간 테두리로 선택하고, 다시 누르면 해제한다. ✓는 고른 장수가 최대치 이하일 때만 켜지며 누르면 확정된다.
+    /// 카드를 누르면 빨간 테두리로 선택하고, 다시 누르면 해제한다. 카드 아래의 ✓는 고른 장수가 최대치(기본 3장, 팬레터 4장) 이하일 때만 켜지며 누르면 확정된다.
     /// 우클릭·ESC는 확정하지 않고 보상 목록으로 돌아간다. 다시 열면 고르던 카드가 그대로 선택되어 있다.
     /// </summary>
     public partial class BattleScreenUI
     {
-        Button rewardRelicButton;
         RectTransform rewardPicker;
         Text rewardPickerTitle;
         BattleCardCollectionView rewardPickerView;
         ScrollRect rewardPickerScroll;
         Button rewardPickerConfirm;
         Text rewardPickerCheck;
+        const float RewardPickerConfirmHeight = 60f, RewardPickerMargin = 24f;
         /// <summary>고른 카드 (rewardDisplayCards 중에서, 고른 순서).</summary>
         readonly List<CardInstance> rewardPicks = new();
         readonly Dictionary<CardInstance, Button> rewardPickerButtons = new();
@@ -29,21 +29,20 @@ namespace MoveCute
 
         // ════════════ 유물 줄 ════════════
 
-        void InitializeRewardRelics()
+        /// <summary>유물 하나에 한 줄. 이름만 쓰고, 마우스를 올리면 왼쪽 패널에 이름과 설명을 보여 준다.</summary>
+        void BindRewardRelicRow(Button button, int index)
         {
-            rewardRelicButton = rewardListView.AddRelicRow((RectTransform)rewardNextButton.transform);
-            rewardRelicButton.onClick.AddListener(() => ClaimRelics().Forget());
-            BindTooltip(rewardRelicButton, () => string.Join("\n\n",
-                ctx.Rewards.Relics.Select(relic => $"{relic.DisplayName}\n{relic.Description}")), () => T("relicReward"));
+            button.onClick.AddListener(() => ClaimRelic(index).Forget());
+            BindTooltip(button, () => RewardRelic(index)?.Description ?? "", () => RewardRelic(index)?.DisplayName ?? "");
         }
 
-        string RewardRelicLabel(BattleRewards rewards) =>
-            $"{T("relicReward")}\n{string.Join(", ", rewards.Relics.Select(relic => relic.DisplayName))}";
+        RelicData RewardRelic(int index) =>
+            ctx?.Rewards != null && index < ctx.Rewards.Relics.Count ? ctx.Rewards.Relics[index] : null;
 
-        async Awaitable ClaimRelics()
+        async Awaitable ClaimRelic(int index)
         {
             if (!rewardScreenActive) return;
-            if (await ctx.ClaimRewardRelics()) ShowRelics();   // 받은 유물을 왼쪽 유물 목록에 바로 표시
+            if (await ctx.ClaimRewardRelic(RewardRelic(index))) ShowRelics();   // 받은 유물을 왼쪽 유물 목록에 바로 표시
             RefreshRewardList();
         }
 
@@ -88,9 +87,9 @@ namespace MoveCute
         void RefreshRewardPicker()
         {
             foreach (var entry in rewardPickerButtons) CachedCard(entry.Value).SetTarget(rewardPicks.Contains(entry.Key));
-            int max = ctx.Rewards.MaxCardPicks;
+            int max = ctx.RewardCardPicks;
             bool valid = rewardPicks.Count <= max;
-            rewardPickerTitle.text = $"{string.Format(T("pickRewards"), max)}  ({rewardPicks.Count} / {max})";
+            rewardPickerTitle.text = string.Format(T("pickRewards"), max);
             rewardPickerConfirm.interactable = valid;
             rewardPickerConfirm.image.color = valid ? Accent : new Color(0.45f, 0.45f, 0.45f);
             rewardPickerCheck.color = valid ? Color.white : new Color(0.7f, 0.7f, 0.7f);
@@ -131,9 +130,12 @@ namespace MoveCute
                 Destroy(child.gameObject);
             }
 
-            // 닫기 버튼 자리를 ✓ 버튼으로 쓴다
+            // 닫기 버튼을 ✓ 버튼으로 바꿔 카드 아래 가운데에 둔다
             rewardPickerConfirm.name = "Confirm";
-            ((RectTransform)rewardPickerConfirm.transform).sizeDelta = new Vector2(110f, 50f);
+            var confirm = (RectTransform)rewardPickerConfirm.transform;
+            confirm.anchorMin = confirm.anchorMax = confirm.pivot = new Vector2(0.5f, 0f);
+            confirm.anchoredPosition = new Vector2(0f, RewardPickerMargin);
+            confirm.sizeDelta = new Vector2(160f, RewardPickerConfirmHeight);
             rewardPickerCheck = rewardPickerConfirm.GetComponentInChildren<Text>(true);
             rewardPickerCheck.text = "✓";
             rewardPickerConfirm.onClick.AddListener(() => ConfirmRewardPicks().Forget());
@@ -155,7 +157,10 @@ namespace MoveCute
             return found != null ? found.GetComponent<TPart>() : null;
         }
 
-        /// <summary>카드 수에 맞춰 스크롤 영역 높이를 맞춘다 (원래 창의 RenderModal과 같은 계산).</summary>
+        /// <summary>
+        /// 창을 카드 줄 수에 딱 맞게 줄이고(카드 아래에 ✓ 버튼 자리만 남김) 보드와 같은 높이의 가운데에 둔다.
+        /// 원래 창의 카드 영역보다 커지면 그 높이까지만 늘리고 스크롤한다.
+        /// </summary>
         void FitRewardPicker(int count)
         {
             var content = (RectTransform)rewardPickerView.transform;
@@ -163,9 +168,19 @@ namespace MoveCute
             if (grid != null && rewardPickerScroll != null)
             {
                 int rows = (count + grid.constraintCount - 1) / grid.constraintCount;
-                float height = rows * grid.cellSize.y + Mathf.Max(0, rows - 1) * grid.spacing.y;
-                content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
-                    Mathf.Max(rewardPickerScroll.viewport.rect.height, height));
+                float cardsHeight = rows * grid.cellSize.y + Mathf.Max(0, rows - 1) * grid.spacing.y;
+                var viewport = rewardPickerScroll.viewport;
+                float visible = Mathf.Min(cardsHeight, cardBrowserScroll.viewport.rect.height);
+                viewport.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, visible);
+                if (rewardPickerScroll.verticalScrollbar != null)
+                    ((RectTransform)rewardPickerScroll.verticalScrollbar.transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, visible);
+                content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, cardsHeight);
+
+                float height = -viewport.anchoredPosition.y + visible + RewardPickerConfirmHeight + RewardPickerMargin * 2;
+                rewardPicker.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+                var boardFrame = (RectTransform)board.transform.parent;
+                rewardPicker.anchoredPosition = new Vector2(modal.anchoredPosition.x,
+                    boardFrame.anchoredPosition.y - boardFrame.rect.height * 0.5f + height * 0.5f);
             }
             Canvas.ForceUpdateCanvases();
             LayoutRebuilder.ForceRebuildLayoutImmediate(content);
