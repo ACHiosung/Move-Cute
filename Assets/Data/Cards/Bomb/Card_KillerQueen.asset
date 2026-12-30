@@ -19,7 +19,7 @@ MonoBehaviour:
   moves: 0100000002000000i
   cost: 1
   type: 2
-  rarity: 2
+  rarity: 3
   target: 2
   keywords:
   - rid: 3200383220001110701
