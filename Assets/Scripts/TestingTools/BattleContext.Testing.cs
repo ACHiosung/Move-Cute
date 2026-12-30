@@ -40,7 +40,7 @@ namespace MoveCute
         }
 
         /// <summary>
-        /// 남은 적 사기를 모두 깎고 바로 이긴다 (보상 화면 확인용). 남은 사기는 깎은 것으로 세므로 HP 회복 보상도 나온다.
+        /// 남은 적 사기를 모두 깎고 바로 이긴다 (보상 화면 확인용). 시작 사기만큼 줄어든 것으로 세므로 HP 회복 보상도 나온다.
         /// 적 사기 무한이 켜져 있어도 이긴다. 조작할 수 있을 때만 동작한다.
         /// </summary>
         public async Awaitable TestWin()
@@ -51,7 +51,6 @@ namespace MoveCute
             {
                 int removed = enemy.Hp;
                 if (removed <= 0) continue;
-                MoraleDealt += removed;
                 enemy.Hp = 0;
                 await Presenter.MoraleChanged(enemy, -removed);
             }

@@ -36,7 +36,7 @@ namespace MoveCute
         /// <summary>플레이어 HP가 줄지 않는다 (피해·순간이동). 피해 로그와 연출은 그대로 나온다.</summary>
         public static bool InfinitePlayerHp;
 
-        /// <summary>적 사기가 줄지 않는다 (피해·사기 감소 효과). 장애물은 평소처럼 피해를 받는다. 깎은 사기 기록(MoraleDealt)은 그대로 센다.</summary>
+        /// <summary>적 사기가 줄지 않는다 (피해·사기 감소 효과). 장애물은 평소처럼 피해를 받는다. 사기가 줄지 않으므로 HP 회복 보상은 0이 된다.</summary>
         public static bool InfiniteEnemyMorale;
 
         /// <summary>모든 유물 에셋 목록. AssetDatabase는 에디터 전용이라 에디터 쪽(TestingToolsPrefs)에서 채운다. 빌드에서는 null.</summary>

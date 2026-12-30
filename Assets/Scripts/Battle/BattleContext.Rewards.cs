@@ -8,7 +8,7 @@ namespace MoveCute
     public sealed class BattleRewardPolicy
     {
         [Min(0)] public int gold = 10;
-        [Tooltip("HP 회복 보상 = 이 전투에서 적 사기를 깎은 양(피해 누적)의 이 비율(%), 소수점 내림. 최대 HP를 넘으면 최대 HP도 늘어남")]
+        [Tooltip("HP 회복 보상 = (전투 시작 사기 - 끝날 때 사기)의 이 비율(%), 소수점 내림. 최대 HP를 넘으면 최대 HP도 늘어남")]
         [Min(0)] public int healingPercentOfMorale = 10;
         [Tooltip("이긴 전투마다 주는 유물 수. 클릭 한 번에 모두 받고, 이미 가진 유물은 나오지 않는다")]
         [Min(0)] public int relicCount = 2;
@@ -58,7 +58,7 @@ namespace MoveCute
         Awaitable PrepareConfiguredRewards()
         {
             var policy = Config.rewards ?? new BattleRewardPolicy();
-            int healing = MoraleDealt * policy.healingPercentOfMorale / 100;
+            int healing = MoraleReduced * policy.healingPercentOfMorale / 100;
             var catalog = RewardCatalog.Load();
             if (catalog == null)
                 Debug.LogWarning("보상 후보 목록(Resources/RewardCatalog)이 없습니다. 유물 없이 예전 카드 보상을 씁니다. 메뉴 MoveCute > Rewards > 후보 목록 채우기");

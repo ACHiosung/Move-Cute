@@ -122,6 +122,7 @@ namespace MoveCute
 
                 foreach (var relic in Run.Relics) relic.Bind(this);
                 foreach (var enemy in Enemies) enemy.Bind(this);
+                StartMorale = Enemies.Sum(e => e.Hp);
                 Events.Damaged.Add(RecoverFromPainImmunity);
                 Events.TurnStart.Add(ApplyTension);
 
@@ -421,10 +422,13 @@ namespace MoveCute
         public int TeleportHpCost =>
             Run.Relics.Any(r => r.Enabled && r is FreeTeleportRelic) ? 0 : Player.MaxHp * Config.teleportHpPercent / 100;
 
+        /// <summary>전투를 시작할 때 적 사기 합 (전투 시작 효과가 발동하기 전).</summary>
+        public int StartMorale { get; private set; }
+
         /// <summary>
-        /// 이 전투에서 적 사기를 실제로 깎은 양의 합 (피해·사기 감소 효과 모두). 적이 회복해도 줄지 않는다.
-        /// 남은 사기보다 큰 피해는 남은 만큼만 센다. ChangeMorale·DealDamage(Units.cs)에서 더한다.
+        /// 시작할 때보다 줄어든 적 사기 = 시작 사기 합 - 지금 사기 합. HP 회복 보상의 기준이다.
+        /// 적이 사기를 회복하면 그만큼 줄고, 시작보다 높으면 0이다. 시간을 끌며 피해를 쌓아도 보상이 늘지 않는다 (스톨링 방지).
         /// </summary>
-        public int MoraleDealt { get; private set; }
+        public int MoraleReduced => Mathf.Max(0, StartMorale - Enemies.Sum(e => e.Hp));
     }
 }
