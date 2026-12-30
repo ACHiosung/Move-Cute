@@ -28,6 +28,6 @@ MonoBehaviour:
     - rid: 3200383178888970480
       type: {class: BombExplosionEffect, ns: MoveCute, asm: Assembly-CSharp}
       data:
-        damage: 2
+        damage: 8
         hitPerOtherObstacle: 0
         multiplierPerOtherObstacle: 1
