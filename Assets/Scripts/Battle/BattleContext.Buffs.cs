@@ -32,7 +32,7 @@ namespace MoveCute
                     buff.Stackable = true;
                 }
                 Log(stackable ? $"{src}: 버프 {buff} +{stacks} → {buff.Stacks}" : $"{src}: 버프 {buff}는 이미 있음");
-                return AwaitableUtil.Completed();
+                return stackable ? Presenter.BuffGranted(buff) : AwaitableUtil.Completed();
             }
             buff = data.CreateRelic();
             buff.Stacks = stacks;
@@ -40,7 +40,7 @@ namespace MoveCute
             Buffs.Add(buff);
             buff.Bind(this);
             Log($"{src}: 버프 {buff} ({stacks})");
-            return AwaitableUtil.Completed();
+            return Presenter.BuffGranted(buff);
         }
 
         /// <summary>

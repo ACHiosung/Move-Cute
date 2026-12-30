@@ -30,6 +30,7 @@ namespace MoveCute
         Awaitable MoraleChanged(Enemy enemy, int amount) => AwaitableUtil.Completed();
         Awaitable StatusAdded(Unit target, string statusId, int stacks) => AwaitableUtil.Completed();
         Awaitable StatusRemoved(Unit target, string statusId) => AwaitableUtil.Completed();
+        Awaitable BuffGranted(Relic buff) => AwaitableUtil.Completed();
         /// <summary>플레이어 HP가 회복된 뒤 (전투 후 회복 유물 등). amount = 실제 회복량.</summary>
         Awaitable PlayerHealed(int amount) => AwaitableUtil.Completed();
 

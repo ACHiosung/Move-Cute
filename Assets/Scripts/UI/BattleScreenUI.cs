@@ -58,6 +58,7 @@ namespace MoveCute
         CardInstance energyPreviewCard;
         Vector2 playerMarkerSize, ghostMarkerSize;
         Vector4 playerRaycastPadding;
+        readonly System.Random popupRandom = new();
 
         readonly Dictionary<Vector2Int, Button> tiles = new();
         readonly Dictionary<CardInstance, Button> cards = new();
@@ -300,7 +301,7 @@ namespace MoveCute
             if (amount > 0)
             {
                 var artwork = unitViews[enemyViews[enemy]].ArtworkRect;
-                var text = CreatePopup(artwork.TransformPoint(artwork.rect.center), $"+{amount} HP", Color.green);
+                var text = CreatePopup(SamplePopupPosition(artwork), $"+{amount} HP", Color.green);
                 FloatPopup(text);
                 return AwaitableUtil.Completed();
             }
@@ -312,7 +313,20 @@ namespace MoveCute
         public Awaitable StatusAdded(Unit target, string statusId, int stacks)
         {
             RefreshUnit(target);
-            Popup(target == ctx.Player ? playerMarker : ViewOf(target), $"{statusId} +{stacks}", Color.magenta);
+            var subject = target switch
+            {
+                Enemy enemy => unitViews[enemyViews[enemy]].ArtworkRect,
+                PlayerUnit => playerMarker,
+                _ => ViewOf(target) as RectTransform,
+            };
+            if (subject) ShowStatusPopup(subject, EffectText.StatusName(statusId));
+            return AwaitableUtil.Completed();
+        }
+
+        public Awaitable BuffGranted(Relic buff)
+        {
+            RefreshBattleBuffs();
+            ShowStatusPopup(playerMarker, buff.Data.DisplayName);
             return AwaitableUtil.Completed();
         }
 
@@ -660,32 +674,69 @@ namespace MoveCute
             return text;
         }
 
-        void FloatPopup(Text text)
+        Sequence FloatPopup(Text text, float distance = 90f, float duration = 0.7f)
         {
             var rect = text.rectTransform;
-            DOTween.Sequence()
-                .Append(rect.DOLocalMoveY(rect.localPosition.y + 90f, D(0.7f)))
-                .Join(text.DOFade(0f, D(0.7f)).SetEase(Ease.InQuad))
+            return DOTween.Sequence()
+                .Append(rect.DOLocalMoveY(rect.localPosition.y + distance, D(duration)))
+                .Join(text.DOFade(0f, D(duration)).SetEase(Ease.InQuad))
                 .OnComplete(() => Destroy(text.gameObject))
                 .SetLink(text.gameObject);
+        }
+
+        void ShowStatusPopup(RectTransform subject, string name)
+        {
+            var text = CreatePopup(SamplePopupPosition(subject), name, Color.black);
+            var outline = text.gameObject.AddComponent<Outline>();
+            outline.effectColor = Color.white;
+            outline.effectDistance = new Vector2(1f, -1f);
+            outline.useGraphicAlpha = true;
+            FloatPopup(text, distance: 40f, duration: 1f)
+                .Join(outline.DOFade(0f, D(0.55f)).SetEase(Ease.Linear));
         }
 
         void EnemyDamagePopup(RectTransform artwork, int amount)
         {
             const float launchSpeed = 360f, gravity = 1250f, lifetime = 0.72f;
-            var text = CreatePopup(artwork.TransformPoint(artwork.rect.center), $"-{amount} HP", Color.red);
+            const float angleDeviation = 12f, cutoff = 3f;
+            var text = CreatePopup(SamplePopupPosition(artwork), $"-{amount} HP", Color.red);
+
+            float angle;
+            do { angle = SampleStandardNormalPair().x; }
+            while (Mathf.Abs(angle) > cutoff);
+            angle *= angleDeviation * Mathf.Deg2Rad;
+            var velocity = new Vector3(Mathf.Sin(angle), Mathf.Cos(angle)) * launchSpeed;
+
             var rect = text.rectTransform;
             Vector3 origin = rect.localPosition;
-            float apexTime = launchSpeed / gravity;
+            float apexTime = velocity.y / gravity;
             DOTween.Sequence()
                 .Append(DOVirtual.Float(0f, lifetime, D(lifetime), elapsed =>
                 {
-                    float height = launchSpeed * elapsed - 0.5f * gravity * elapsed * elapsed;
-                    rect.localPosition = origin + Vector3.up * height;
+                    rect.localPosition = origin + velocity * elapsed - Vector3.up * (0.5f * gravity * elapsed * elapsed);
                 }).SetEase(Ease.Linear))
                 .Insert(D(apexTime), text.DOFade(0f, D(lifetime - apexTime)).SetEase(Ease.InQuad))
                 .OnComplete(() => Destroy(text.gameObject))
                 .SetLink(text.gameObject);
+        }
+
+        Vector3 SamplePopupPosition(RectTransform subject)
+        {
+            const float radiusFraction = 0.25f, cutoff = 3f;
+            var bounds = subject.rect;
+            Vector2 offset;
+            do { offset = SampleStandardNormalPair(); }
+            while (offset.sqrMagnitude > cutoff * cutoff);
+            float radius = Mathf.Min(bounds.width, bounds.height) * radiusFraction;
+            return subject.TransformPoint(bounds.center + offset * (radius / cutoff));
+        }
+
+        Vector2 SampleStandardNormalPair()
+        {
+            // Box–Muller transform using the UI's independent random stream.
+            float magnitude = (float)System.Math.Sqrt(-2.0 * System.Math.Log(1.0 - popupRandom.NextDouble()));
+            float direction = (float)(2.0 * System.Math.PI * popupRandom.NextDouble());
+            return new Vector2(Mathf.Cos(direction), Mathf.Sin(direction)) * magnitude;
         }
 
         Transform ViewOf(Unit unit) => unit switch
