@@ -486,16 +486,38 @@ namespace MoveCute
 
         void BindEnemy(Button button, Enemy enemy)
         {
-            unitViews[button].SetArtwork(enemy.Data.sprite);
-            BindTooltip(button, () =>
+            var view = unitViews[button];
+            view.SetArtwork(enemy.Data.sprite);
+            BindTooltip(button, () => ShowEnemyInfo(enemy, view.HoveredStatusId));
+            view.StatusHoverChanged += () => RefreshEnemyInfoHover(button);
+        }
+
+        void RefreshEnemyInfoHover(Button button)
+        {
+            if (ReferenceEquals(hoveredInfoOwner, button) && openKeyword == null) hoveredInfoDisplay?.Invoke();
+        }
+
+        void ShowEnemyInfo(Enemy enemy, string statusId)
+        {
+            if (statusId != null)
             {
-                int index = Array.IndexOf(enemyDescriptionIds, enemy.Data.id);
-                string description = index >= 0 && index < enemyDescriptions.Length
-                    ? enemyDescriptions[index] : T("enemyHelp");
-                if (ctx.GetStatusStacks(enemy, StatusIds.PainImmunity) > 0)
-                    description += "\n\n" + Loc.Get("status.painimmunity.name") + "\n" + T("PainImmunityBuffDesc");
-                return description;
-            }, () => enemy.DisplayName);
+                int stacks = ctx.GetStatusStacks(enemy, statusId);
+                if (stacks > 0)
+                {
+                    string description = T("PainImmunityBuffDesc");
+                    if (statusId == StatusIds.Hesitation)
+                    {
+                        decimal percent = (ctx.HesitationMultiplier(stacks) - 1m) * 100m;
+                        description = T("HesitationBuffDesc").Replace("{percent}", percent.ToString("0.##"));
+                    }
+                    ShowInformation(EffectText.StatusName(statusId), description);
+                    return;
+                }
+            }
+
+            int index = Array.IndexOf(enemyDescriptionIds, enemy.Data.id);
+            ShowInformation(enemy.DisplayName, index >= 0 && index < enemyDescriptions.Length
+                ? enemyDescriptions[index] : T("enemyHelp"));
         }
 
         Sprite ArtFor(CardInstance card)
@@ -505,11 +527,14 @@ namespace MoveCute
             return index >= 0 && index < basicCardArt.Length ? basicCardArt[index] : null;
         }
 
-        void BindTooltip(Button button, Func<string> content, Func<string> title)
+        void BindTooltip(Button button, Func<string> content, Func<string> title) =>
+            BindTooltip(button, () => ShowInformation(title(), content()));
+
+        void BindTooltip(Button button, Action showInfo)
         {
             var relay = button.GetComponent<BattleScreenPointer>();
             if (!relay) relay = button.gameObject.AddComponent<BattleScreenPointer>();
-            relay.Enter = () => BeginInfoHover(button, () => ShowInformation(title(), content()));
+            relay.Enter = () => BeginInfoHover(button, showInfo);
             relay.Exit = () => EndInfoHover(button);
         }
 

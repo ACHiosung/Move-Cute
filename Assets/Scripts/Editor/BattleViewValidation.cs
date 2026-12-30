@@ -553,13 +553,36 @@ namespace MoveCute.UIEditor
                 var button = Object.Instantiate(ui.enemyPrefab, ui.enemies);
                 button.gameObject.SetActive(true);
                 var view = button.GetComponent<BattleEnemyView>();
+                var views = (System.Collections.Generic.Dictionary<Button, BattleEnemyView>)
+                    typeof(BattleScreenUI).GetField("unitViews", flags).GetValue(ui);
+                views.Add(button, view);
+                typeof(BattleScreenUI).GetMethod("BindEnemy", flags).Invoke(ui, new object[] { button, enemy });
                 ctx.AddStatus(EffectSource.System, enemy, StatusIds.PainImmunity, 1).GetAwaiter().GetResult();
                 view.SetStatuses(enemy.Statuses);
                 var painImmunity = button.transform.Find("PainImmunity");
                 Check(painImmunity.gameObject.activeSelf, "Pain immunity must appear beside the enemy morale bar.");
+                var pointer = new PointerEventData(null);
+                var enemyHover = button.GetComponent<BattleScreenPointer>();
+                var painHover = painImmunity.Find("Icon").GetComponent<BattleScreenPointer>();
+                var hesitationHover = button.transform.Find("Hesitation/Icon").GetComponent<BattleScreenPointer>();
+                painHover.OnPointerEnter(pointer);
+                enemyHover.OnPointerEnter(pointer);
+                Check(ui.detailName.text == EffectText.StatusName(StatusIds.PainImmunity) &&
+                    !ui.helpText.text.Contains(EffectText.StatusName(StatusIds.Hesitation)),
+                    "Entering a status icon from outside must show only that status.");
+                painHover.OnPointerExit(pointer);
+                Check(ui.detailName.text == enemy.DisplayName &&
+                    !ui.helpText.text.Contains(EffectText.StatusName(StatusIds.PainImmunity)),
+                    "Moving from the icon to the enemy must restore the enemy description.");
+                hesitationHover.OnPointerEnter(pointer);
+                Check(ui.detailName.text == EffectText.StatusName(StatusIds.Hesitation) && ui.helpText.text.Contains("42%"),
+                    "The hesitation icon must show the boosted percentage.");
+                hesitationHover.OnPointerExit(pointer);
+                painHover.OnPointerEnter(pointer);
                 ctx.RemoveStatus(enemy, StatusIds.PainImmunity).GetAwaiter().GetResult();
                 view.SetStatuses(enemy.Statuses);
-                Check(!painImmunity.gameObject.activeSelf, "Removing pain immunity must clear its display.");
+                Check(!painImmunity.gameObject.activeSelf && ui.detailName.text == enemy.DisplayName,
+                    "Removing a hovered status must clear its icon and description.");
             }
             finally { Object.DestroyImmediate(instance); }
         }

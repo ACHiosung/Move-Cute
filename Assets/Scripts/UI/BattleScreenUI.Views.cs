@@ -378,7 +378,7 @@ namespace MoveCute
             {
                 var button = enemyViews[enemy];
                 RefreshEnemy(button, enemy);
-                if (ReferenceEquals(hoveredInfoOwner, button) && openKeyword == null) hoveredInfoDisplay?.Invoke();
+                RefreshEnemyInfoHover(button);
             }
             else if (unit is Obstacle obstacle) RefreshTile(obstacle.Pos);
         }

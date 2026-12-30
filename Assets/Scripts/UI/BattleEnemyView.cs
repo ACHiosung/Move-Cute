@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
@@ -22,6 +23,9 @@ namespace MoveCute
         readonly List<int> statusStacks = new();
         int hp = int.MinValue, bonus, maxHp;
         float width = -1;
+
+        internal string HoveredStatusId { get; private set; }
+        internal event Action StatusHoverChanged;
 
         internal Vector3 BoardTargetRight
         {
@@ -105,12 +109,21 @@ namespace MoveCute
             painImmunityRoot.anchoredPosition = new Vector2(StatusGap, bar.anchoredPosition.y + (hesitation > 0 ? StatusRowSpacing : 0f));
             painImmunityRoot.gameObject.SetActive(painImmunity);
             statuses.text = text.ToString();
+            if (!painImmunity) EndStatusHover(StatusIds.PainImmunity);
+            if (hesitation <= 0) EndStatusHover(StatusIds.Hesitation);
         }
 
-        RectTransform CreateStatusIcon(string name, Color color, out Text symbol)
+        void EndStatusHover(string statusId)
+        {
+            if (HoveredStatusId != statusId) return;
+            HoveredStatusId = null;
+            StatusHoverChanged?.Invoke();
+        }
+
+        RectTransform CreateStatusIcon(string statusId, Color color, out Text symbol)
         {
             if (!bar) CaptureReferences();
-            var root = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+            var root = new GameObject(statusId, typeof(RectTransform)).GetComponent<RectTransform>();
             root.SetParent(transform, false);
             root.anchorMin = root.anchorMax = new Vector2(bar.anchorMax.x, (bar.anchorMin.y + bar.anchorMax.y) * 0.5f);
             root.pivot = new Vector2(0, 0.5f);
@@ -124,7 +137,14 @@ namespace MoveCute
             icon.rectTransform.pivot = new Vector2(0, 0.5f);
             icon.rectTransform.sizeDelta = Vector2.one * StatusIconSize;
             icon.color = color;
-            icon.raycastTarget = false;
+            icon.raycastTarget = true;
+            var pointer = icon.gameObject.AddComponent<BattleScreenPointer>();
+            pointer.Enter = () =>
+            {
+                HoveredStatusId = statusId;
+                StatusHoverChanged?.Invoke();
+            };
+            pointer.Exit = () => EndStatusHover(statusId);
 
             symbol = new GameObject("Symbol", typeof(RectTransform), typeof(Text)).GetComponent<Text>();
             symbol.rectTransform.SetParent(icon.transform, false);

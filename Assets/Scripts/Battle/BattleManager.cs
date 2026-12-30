@@ -80,8 +80,19 @@ namespace MoveCute
                 return AwaitableUtil.Completed();
             }
             Debug.Log($"[Run] 전투 {Run.BattlesWon + 1}: {enemy.name} (enemies[{index}])");
-            Ctx = new BattleContext(Run, config, new[] { enemy }, p, i ?? DebugInput);
-            return Ctx.StartBattle();
+            var ctx = new BattleContext(Run, config, new[] { enemy }, p, i ?? DebugInput);
+            Ctx = ctx;
+#if UNITY_EDITOR
+            // 시연용 임시 코드. 전투 시작 시 상태 표시를 바로 확인한다.
+            ctx.Events.BattleStart.Add(async () =>
+            {
+                var target = ctx.Enemies[0];
+                var src = new EffectSource(target);
+                await ctx.AddStatus(src, target, StatusIds.PainImmunity, 1);
+                await ctx.AddStatus(src, ctx.Player, StatusIds.Tension, 3);
+            });
+#endif
+            return ctx.StartBattle();
         }
 
         /// <summary>UI에서 카드를 낼 때 호출. 대상을 고른 뒤 카드가 완전히 해결되면 끝난다. 취소하면 아무 일도 없다.</summary>
