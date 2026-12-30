@@ -5,7 +5,6 @@ HesitationBoostBuffDesc|적이 보유한 주저의 효과가 {percent}% 증가�
 PainImmunityBuffDesc|피해를 받고 사기가 남아 있으면 사기를 1 회복합니다. 턴이 끝날 때 사라집니다.|After taking damage, recover 1 morale if any morale remains. Expires at the end of the turn.
 TensionBuffDesc|턴 시작 시 플레이어와 적에게 각각 주저를 {stacks} 부여합니다. 이번 전투 동안 유지됩니다.|At the start of each turn, apply {stacks} Hesitation to the player and each enemy. Lasts for this battle.
 shop|상점|Shop
-shopRelics|유물|Relics
 shopClose|상점 닫기|Close shop
 shopHelp|상품을 클릭하면 설명이 고정됩니다. 아래 가격 버튼을 누르면 바로 구매합니다.|Click an item to keep its details open. Click its price to buy it immediately.
 shopEmpty|진열된 상품이 없습니다.|No items on display.

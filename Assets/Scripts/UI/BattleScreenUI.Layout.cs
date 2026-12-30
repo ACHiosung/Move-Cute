@@ -42,6 +42,7 @@ namespace MoveCute
         const float KeywordInset = 25f, KeywordBottom = 16f, KeywordHeight = 30f, KeywordGap = 6f;
         const float KeywordPanelWidth = 300f, KeywordPanelGap = 24f, KeywordPanelPadding = 12f;
         string openKeyword;
+        bool keywordPinned;
         object hoveredInfoOwner;
         Action hoveredInfoDisplay;
         /// <summary>눌러서 설명을 띄워 둔 칸 (InspectTile). 선택 해제(ClearSelection)·카드 선택 시 비운다.</summary>
@@ -92,12 +93,13 @@ namespace MoveCute
             detailPanelRoot.GetComponent<Image>().raycastTarget = true;
             var detailPointer = detailPanelRoot.gameObject.AddComponent<BattleScreenPointer>();
             detailPointer.LeftClick = CancelFromDetails;
-            var descriptionPointer = detailDescription.GetComponent<BattleScreenPointer>();
-            if (!descriptionPointer) descriptionPointer = detailDescription.gameObject.AddComponent<BattleScreenPointer>();
-            descriptionPointer.LeftClick = CancelFromDetails;
             InitializeKeywords();
             backgroundObject.AddComponent<BattleScreenPointer>().LeftClick = ClickAway;
-            playerMarker.GetComponent<Image>().raycastTarget = true;
+            var playerImage = playerMarker.GetComponent<Image>();
+            playerImage.raycastTarget = true;
+            playerMarkerSize = playerMarker.sizeDelta;
+            ghostMarkerSize = ghost.rectTransform.sizeDelta;
+            playerRaycastPadding = playerImage.raycastPadding;
             // 플레이어 그림이 내 칸을 덮고 있으므로, 내 칸을 고르는 중이면(SelfTile 카드) 그 칸을 고른 것으로 처리한다.
             // 그 밖에는 빈 곳 클릭과 같다 (대상 지정 중이면 지정을 유지)
             playerMarker.gameObject.AddComponent<BattleScreenPointer>().LeftClick = () =>
@@ -295,8 +297,13 @@ namespace MoveCute
         {
             keywordDescription = detailDescription.GetComponent<BattleKeywordDescription>();
             if (!keywordDescription) keywordDescription = detailDescription.gameObject.AddComponent<BattleKeywordDescription>();
-            keywordDescription.KeywordEntered = ShowKeyword;
-            keywordDescription.KeywordExited = CloseKeyword;
+            keywordDescription.KeywordEntered = key => ShowKeyword(key, pin: false);
+            keywordDescription.KeywordExited = CloseHoveredKeyword;
+            keywordDescription.KeywordClicked = key =>
+            {
+                if (key == null) CancelFromDetails();
+                else ShowKeyword(key, pin: true);
+            };
             var detail = (RectTransform)detailPanelRoot;
             keywordButtonsRoot = new GameObject("Keywords", typeof(RectTransform)).GetComponent<RectTransform>();
             keywordButtonsRoot.SetParent(detail, false);
@@ -334,7 +341,6 @@ namespace MoveCute
         void RefreshKeywords(CardInstance card)
         {
             var keys = BattleCardView.AddedKeywordKeys(card);
-            if (openKeyword != null && !keys.Contains(openKeyword)) CloseKeyword();
             float buttonWidth = (keywordButtonsRoot.rect.width - (KeywordsPerRow - 1) * KeywordGap) / KeywordsPerRow;
             for (int i = 0; i < keys.Count; i++)
             {
@@ -346,8 +352,9 @@ namespace MoveCute
                 var rect = (RectTransform)button.transform;
                 rect.sizeDelta = new Vector2(buttonWidth, KeywordHeight);
                 var pointer = button.GetComponent<BattleScreenPointer>();
-                pointer.Enter = () => ShowKeyword(key);
-                pointer.Exit = CloseKeyword;
+                pointer.Enter = () => ShowKeyword(key, pin: false);
+                pointer.Exit = CloseHoveredKeyword;
+                pointer.LeftClick = () => ShowKeyword(key, pin: true);
                 int row = i / KeywordsPerRow;
                 int rowEnd = Mathf.Min(keys.Count, (row + 1) * KeywordsPerRow);
                 rect.anchoredPosition = new Vector2(
@@ -412,21 +419,29 @@ namespace MoveCute
                 new Vector3(detail.rect.xMax + KeywordPanelGap, detail.rect.yMax));
         }
 
-        void ShowKeyword(string key)
+        void ShowKeyword(string key, bool pin)
         {
+            if (keywordPinned && !pin) return;
             var clickedCard = modal.gameObject.activeSelf ? inspectedBrowserCard
                 : ShopPanelOpen ? inspectedShopCard : selectedCard;
             if (clickedCard == null || inspectedCard != clickedCard) return;
             openKeyword = key;
+            keywordPinned = pin;
             keywordText.text = T(key + "Desc");
             keywordPanel.gameObject.SetActive(true);
             PositionKeywordPanel();
             keywordPanel.SetAsLastSibling();
         }
 
+        void CloseHoveredKeyword()
+        {
+            if (!keywordPinned) CloseKeyword();
+        }
+
         void CloseKeyword()
         {
             openKeyword = null;
+            keywordPinned = false;
             keywordPanel.gameObject.SetActive(false);
         }
 

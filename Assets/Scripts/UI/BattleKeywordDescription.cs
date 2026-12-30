@@ -9,7 +9,8 @@ namespace MoveCute
 {
     /// <summary>Inline keyword styling, underlines and pointer regions for the legacy UI Text.</summary>
     [RequireComponent(typeof(Text))]
-    public sealed class BattleKeywordDescription : BaseMeshEffect, IPointerMoveHandler, IPointerExitHandler
+    public sealed class BattleKeywordDescription : BaseMeshEffect, IPointerMoveHandler, IPointerExitHandler,
+        IPointerDownHandler, IPointerClickHandler
     {
         public readonly struct Term
         {
@@ -30,6 +31,7 @@ namespace MoveCute
         string hovered;
         public Action<string> KeywordEntered;
         public Action KeywordExited;
+        public Action<string> KeywordClicked;
 
         public void SetDescription(string description, IReadOnlyList<Term> terms)
         {
@@ -154,6 +156,18 @@ namespace MoveCute
         }
 
         public void OnPointerExit(PointerEventData _) => LeaveKeyword();
+
+        // Keep the press on the text so the parent panel does not claim its click.
+        public void OnPointerDown(PointerEventData _) { }
+
+        public void OnPointerClick(PointerEventData data)
+        {
+            if (data.button != PointerEventData.InputButton.Left) return;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)transform,
+                data.position, data.pressEventCamera, out var local);
+            KeywordClicked?.Invoke(KeywordAt(local));
+        }
+
         void LeaveKeyword()
         {
             if (hovered == null) return;

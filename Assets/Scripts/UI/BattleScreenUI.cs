@@ -56,6 +56,8 @@ namespace MoveCute
         BattleManager M => BattleManager.Instance;
         BattleContext ctx;
         CardInstance energyPreviewCard;
+        Vector2 playerMarkerSize, ghostMarkerSize;
+        Vector4 playerRaycastPadding;
 
         readonly Dictionary<Vector2Int, Button> tiles = new();
         readonly Dictionary<CardInstance, Button> cards = new();
@@ -474,6 +476,8 @@ namespace MoveCute
 
         // ════════════ 그리기 ════════════
 
+        float TileSize(int boardSize) => (660f - (boardSize - 1) * board.spacing.x) / boardSize;
+
         /// <summary>전투 시작 시 보드·적 뷰를 새로 만든다.</summary>
         void Build()
         {
@@ -492,7 +496,11 @@ namespace MoveCute
             int n = ctx.Board.Size;
             board.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             board.constraintCount = n;
-            board.cellSize = Vector2.one * ((660f - (n - 1) * board.spacing.x) / n);
+            board.cellSize = Vector2.one * TileSize(n);
+            float markerScale = board.cellSize.x / TileSize(3);
+            playerMarker.sizeDelta = playerMarkerSize * markerScale;
+            ghost.rectTransform.sizeDelta = ghostMarkerSize * markerScale;
+            playerMarker.GetComponent<Image>().raycastPadding = playerRaycastPadding * markerScale;
             for (int y = n - 1; y >= 0; y--)   // 위쪽 행부터
                 for (int x = 0; x < n; x++)
                 {

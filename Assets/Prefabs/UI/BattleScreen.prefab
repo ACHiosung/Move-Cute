@@ -1551,7 +1551,6 @@ GameObject:
   - component: {fileID: 2980683015854638693}
   - component: {fileID: 2409193579307538541}
   - component: {fileID: 307526768344424052}
-  - component: {fileID: 3622774857117981916}
   m_Layer: 0
   m_Name: DetailDescription
   m_TagString: Untagged
@@ -1620,19 +1619,6 @@ MonoBehaviour:
     m_VerticalOverflow: 0
     m_LineSpacing: 1
   m_Text: 
---- !u!114 &3622774857117981916
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1906400444789285107}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 097d637879d14ea4989afaa975790f36, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MoveCute.BattleScreenPointer
-  holdSeconds: 0.55
 --- !u!1 &2110966623270964242
 GameObject:
   m_ObjectHideFlags: 0

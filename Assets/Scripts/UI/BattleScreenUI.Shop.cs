@@ -63,7 +63,6 @@ namespace MoveCute
             AddCardSlot(ShopCardSlot.Left, 341, 253);
             AddCardSlot(ShopCardSlot.Right, 749, 253);
 
-            TextAt("Relics", root, T("shopRelics"), 1040, 40, ShopRelicWidth, 38, 28);
             for (int i = 0; i < 3; i++)
             {
                 var slot = Box($"Relic{i + 1}", root, 1040, 100 + i * 180, ShopRelicWidth, ShopRelicHeight, Color.clear).rectTransform;
