@@ -100,19 +100,7 @@ namespace MoveCute
                 if (!keyboard[HandShortcutKeys[i]].wasPressedThisFrame) continue;
                 if (i >= ctx.Piles.Hand.Count) return;
                 var card = ctx.Piles.Hand[i];
-                if (selectedCard == card)
-                {
-                    CloseKeyword();
-                    Back();
-                    return;
-                }
-                if (pick != null && !pickable.Contains(card))
-                {
-                    if (selectedCard == null) return;
-                    CloseKeyword();
-                    Back();
-                }
-                OnCardClick(card);
+                OnCardClick(card);   // 마우스 클릭과 같은 처리 (선택 바꾸기·취소)
                 return;
             }
         }
@@ -140,11 +128,22 @@ namespace MoveCute
             ClickAway();
         }
 
+        /// <summary>
+        /// 손패 카드를 고른다. 마우스와 숫자키가 같이 쓴다.
+        /// 대상 지정 중이면: 후보 카드는 대상으로 고르고, 고르던 카드를 다시 고르면 취소하고, 다른 카드면 그 카드로 바꾼다.
+        /// 이미 사용한 카드의 효과가 고르기를 기다리는 중에는 되돌릴 수 없으므로 후보가 아닌 카드는 무시한다.
+        /// </summary>
         void OnCardClick(CardInstance card)
         {
             if (TryPick(card)) return;
-            if (pick != null && card == selectedCard) { CloseKeyword(); Back(); return; }   // 대상 지정 중인 카드를 다시 누르면 취소
-            if (pick != null) return;   // 대상 지정 중에는 다른 카드를 눌러도 무시한다
+            if (pick != null)
+            {
+                if (!ctx.CanAct || modal.gameObject.activeSelf) return;
+                bool same = card == selectedCard;
+                CloseKeyword();
+                Back();
+                if (same) return;
+            }
             if (modal.gameObject.activeSelf || !M.CanInput) return;
             teleportMode = false;
             inspectedTile = null;
