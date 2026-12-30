@@ -124,10 +124,19 @@ namespace MoveCute
             RefreshRelicStates();
         }
 
+        /// <summary>
+        /// 에너지 버튼을 길게 누르면 순간이동할 칸 고르기를 시작한다. 카드 대상을 지정하던 중이면 그 카드를 취소하고 시작한다.
+        /// 순간이동할 수 없으면(에너지 없음) 카드 선택을 그대로 두고, 이미 사용한 카드의 효과가 고르기를 기다리는 중에는 무시한다.
+        /// </summary>
         void BeginTeleport()
         {
-            if (pick != null) return;   // 대상 지정 중에는 순간이동을 시작하지 않는다
-            if (!M.CanInput || ctx.Energy <= 0 || modal.gameObject.activeSelf) return;
+            if (ctx == null || !ctx.CanAct || ctx.Energy <= 0 || modal.gameObject.activeSelf) return;
+            if (pick != null)
+            {
+                CloseKeyword();
+                Back();
+            }
+            if (!M.CanInput) return;
             ClearSelection();
             teleportMode = true;
             prompt.text = $"{T("teleport")} · HP −{ctx.TeleportHpCost}";
