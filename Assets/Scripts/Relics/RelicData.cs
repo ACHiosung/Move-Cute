@@ -20,6 +20,8 @@ namespace MoveCute
         public string nameKey;
         public string descKey;
         public Sprite icon;
+        [Tooltip("상점 가격을 정하는 희귀도")]
+        public Rarity rarity = Rarity.Common;
 
         [Tooltip("이 시점마다 effects 실행. 특수 유물(하위 클래스)은 쓰지 않는다")]
         public RelicTrigger trigger;

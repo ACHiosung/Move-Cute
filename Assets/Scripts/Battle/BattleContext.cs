@@ -16,6 +16,7 @@ namespace MoveCute
         [Tooltip("턴당 순간이동 횟수. -1 = 무제한 (미정)")]
         public int teleportLimitPerTurn = -1;
         public BattleRewardPolicy rewards = new();
+        public ShopCatalog shopCatalog;
     }
 
     /// <summary>

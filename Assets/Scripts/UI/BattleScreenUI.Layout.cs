@@ -143,7 +143,6 @@ namespace MoveCute
 
         void Back()
         {
-            if (ShopConfirmationOpen) { CancelShopPurchase(); return; }
             if (openKeyword != null) { CloseKeyword(); return; }
             if (rewardScreenActive) { RewardBack(); return; }
             if (modal.gameObject.activeSelf) { CloseCardBrowser(); return; }
@@ -213,7 +212,8 @@ namespace MoveCute
             if (modal.gameObject.activeSelf && inspectedBrowserCard != null) ShowCard(inspectedBrowserCard);
             else if (ShopPanelOpen)
             {
-                if (inspectedShopCard != null) ShowCard(inspectedShopCard);
+                if (inspectedShopCard != null) ShowCardDetails(inspectedShopCard, null);
+                else if (inspectedShopRelic != null) ShowInformation(inspectedShopRelic.DisplayName, inspectedShopRelic.Description);
                 else ShowInformation(T("shop"), T("shopHelp"));
             }
             else if (selectedCard != null) ShowCard(selectedCard);
@@ -244,7 +244,9 @@ namespace MoveCute
             mouseIcon.SetActive(false);
         }
 
-        void ShowCard(CardInstance card)
+        void ShowCard(CardInstance card) => ShowCardDetails(card, MoveDisplayContext);
+
+        void ShowCardDetails(CardInstance card, BattleContext displayContext)
         {
             if (inspectedCard != card) CloseKeyword();
             inspectedCard = card;
@@ -257,7 +259,7 @@ namespace MoveCute
             detailMeta.text = "";
             detailMoves.supportRichText = true;
             detailMoves.fontStyle = FontStyle.Bold;
-            detailMoves.text = CardMoveDisplay.FormatArrows(card, MoveDisplayContext);
+            detailMoves.text = CardMoveDisplay.FormatArrows(card, displayContext);
             detailMoves.gameObject.SetActive(!card.IsUnlocked && card.Moves.Count > 0);
             detailMoves.alignment = TextAnchor.MiddleCenter;
             var artRect = detailArt.rectTransform;
@@ -265,7 +267,7 @@ namespace MoveCute
             detailMoves.rectTransform.position = artRect.TransformPoint(
                 new Vector3(artRect.rect.xMax + 9f, artRect.rect.center.y));
             string description = card.Data.Description;
-            CardMoveDisplay.GetRange(card, MoveDisplayContext, out _, out int moveCount);
+            CardMoveDisplay.GetRange(card, displayContext, out _, out int moveCount);
             if (card.IsLocked && moveCount < card.Moves.Count)
                 description += "\n" + T("IgnoredMovesDesc");
             keywordDescription.SetDescription(description, DescriptionKeywordTerms());
@@ -619,11 +621,11 @@ namespace MoveCute
 
         BattleContext MoveDisplayContext => !rewardScreenActive && ctx != null && !ctx.IsOver ? ctx : null;
 
-        void RefreshCardView(Button view, CardInstance card, bool showPlayability = true)
+        void RefreshCardView(Button view, CardInstance card, bool showPlayability = true, bool showOriginalMoves = false)
         {
             bool gray = showPlayability && !rewardScreenActive &&
                 (card.IsGrayed || card.IsLocked || ctx != null && ctx.Energy < card.PlayCost(ctx));
-            var displayContext = MoveDisplayContext;
+            var displayContext = showOriginalMoves ? null : MoveDisplayContext;
             CardMoveDisplay.GetRange(card, displayContext, out int start, out int count);
             int matched = displayContext?.GetMatchedLockMoveCount(card) ?? 0;
             bool showFreeFrame = card.Has<Keyword_Free>() || card.IsUnlocked;

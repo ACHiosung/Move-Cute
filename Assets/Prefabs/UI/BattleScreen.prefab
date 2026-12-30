@@ -2272,7 +2272,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 200, y: 240}
+  m_SizeDelta: {x: 160, y: 192}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3426821499602355773
 CanvasRenderer:
@@ -2302,7 +2302,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: ca32ef0df8b344d48f14a7b466a6e076, type: 3}
+  m_Sprite: {fileID: 4334783836991956000, guid: ca32ef0df8b344d48f14a7b466a6e076, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -5688,8 +5688,8 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 200, y: 240}
-  m_Pivot: {x: 0.55, y: 0.5}
+  m_SizeDelta: {x: 160, y: 192}
+  m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &6496032992627835969
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -5713,12 +5713,12 @@ MonoBehaviour:
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
-  m_RaycastPadding: {x: 60, y: 60, z: 40, w: 60}
+  m_RaycastPadding: {x: 30, y: 36, z: 30, w: 36}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: ca32ef0df8b344d48f14a7b466a6e076, type: 3}
+  m_Sprite: {fileID: 4334783836991956000, guid: ca32ef0df8b344d48f14a7b466a6e076, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
