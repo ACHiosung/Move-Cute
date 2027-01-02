@@ -79,6 +79,8 @@ Bomb|폭탄|Bomb
 ChainBomb|연계 폭탄|Chain Bomb
 Hesitation|주저|Hesitation
 HesitationDesc|주저 수치 1마다 받는 피해가 5% 증가합니다. 턴이 지나도 줄어들지 않습니다.|Takes 5% more damage per stack. Does not decrease over turns.
+Obstacle|장애물|Obstacle
+ObstacleDesc|이 타일 위로 이동하거나 장애물을 추가로 설치할 수 없습니다. 공격 대상으로 지정할 수 있으며 HP가 0이 되면 파괴됩니다.|You cannot move onto this tile or place another obstacle on it. It can be targeted by attacks and is destroyed at 0 HP.
 GunpowderKeg|화약통|Gunpowder Keg
 GunpowderKegDesc|장애물. 보드에 있는 동안 발동하는 폭탄의 기본 피해가 1 증가합니다.|Obstacle. While on the board, bombs that go off deal 1 more base damage.
 ArtBomb|예술 폭탄|Art Bomb

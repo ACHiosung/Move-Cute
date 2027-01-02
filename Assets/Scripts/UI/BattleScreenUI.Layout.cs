@@ -278,7 +278,7 @@ namespace MoveCute
         {
             var terms = new List<BattleKeywordDescription.Term>();
             foreach (string key in new[] { "AutoLock", "ChainBomb", "ArtBomb", "GunpowderKeg", "Hesitation",
-                "Unlock", "Lock", "Delete", "Dash", "Retain", "Free", "Bomb", "Trash", "Reuse" })
+                "Unlock", "Lock", "Delete", "Dash", "Retain", "Free", "Bomb", "Trash", "Reuse", "Obstacle" })
                 terms.Add(new BattleKeywordDescription.Term(key, T(key)));
             if (Loc.Language == "en")
             {
@@ -287,6 +287,7 @@ namespace MoveCute
                 terms.Add(new BattleKeywordDescription.Term("Bomb", "bombs"));
                 terms.Add(new BattleKeywordDescription.Term("ChainBomb", "chain bombs"));
                 terms.Add(new BattleKeywordDescription.Term("ArtBomb", "art bombs"));
+                terms.Add(new BattleKeywordDescription.Term("Obstacle", "obstacles"));
             }
             return terms;
         }
